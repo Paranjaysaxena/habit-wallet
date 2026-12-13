@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_wallet/data/storage.dart';
 import 'package:habit_wallet/logic/dates.dart';
 import 'package:habit_wallet/main.dart';
+import 'package:habit_wallet/config.dart';
+import 'package:habit_wallet/services/drive_backup.dart';
 import 'package:habit_wallet/services/reminders.dart';
 import 'package:habit_wallet/state/app_state.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -9,12 +11,12 @@ import 'package:material_ui/material_ui.dart';
 
 final base = DateTime(2026, 12, 13, 10); // Sunday
 
-Future<AppState> pumpApp(WidgetTester tester, {Future<void> Function(AppState)? seed}) async {
+Future<AppState> pumpApp(WidgetTester tester, {Future<void> Function(AppState)? seed, CloudBackup? cloud}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await initializeDateFormatting();
-  final app = AppState(storage: MemoryStorage(), clock: () => base, reminders: NoopReminders());
+  final app = AppState(storage: MemoryStorage(), cloud: cloud, clock: () => base, reminders: NoopReminders());
   await app.load();
   if (seed != null) await seed(app);
   await tester.pumpWidget(HabitWalletApp(state: app));
@@ -242,4 +244,37 @@ void main() {
     expect(app.data.categories.any((c) => c.name == 'Books'), isTrue);
     expect(find.text('Books'), findsOneWidget);
   });
+
+  test('Drive backup is off by default', () {
+    expect(kDriveEnabled, isFalse);
+  });
+
+  testWidgets('without Drive, settings shows no Drive section and data stays local', (tester) async {
+    final app = await pumpApp(tester);
+    await tapText(tester, 'Settings');
+    expect(find.text('Google Drive backup'), findsNothing);
+    expect(find.byKey(const Key('connectDrive')), findsNothing);
+    expect(find.text('Export backup file'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('stored only on this phone'), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('stored only on this phone'), findsOneWidget);
+    expect(await app.backupNow(), isFalse);
+  });
+
+  testWidgets('with Drive enabled, the connect button shows', (tester) async {
+    await pumpApp(tester, cloud: _NoCloud());
+    await tapText(tester, 'Settings');
+    expect(find.byKey(const Key('connectDrive')), findsOneWidget);
+  });
+}
+
+class _NoCloud implements CloudBackup {
+  @override
+  Future<String?> connect() async => null;
+  @override
+  Future<void> disconnect() async {}
+  @override
+  Future<String?> download() async => null;
+  @override
+  Future<void> upload(String json) async {}
 }

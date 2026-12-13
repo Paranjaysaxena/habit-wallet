@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'config.dart';
 import 'data/storage_factory.dart';
 import 'models/models.dart';
 import 'services/drive_backup.dart';
@@ -16,7 +17,7 @@ Future<void> main() async {
   await initializeDateFormatting();
   final state = AppState(
     storage: createStorage(),
-    cloud: kIsWeb ? null : GoogleDriveBackup(),
+    cloud: (kIsWeb || !kDriveEnabled) ? null : GoogleDriveBackup(),
     reminders: kIsWeb ? NoopReminders() : LocalReminders(),
   );
   await state.load();

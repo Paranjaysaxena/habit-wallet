@@ -8,7 +8,7 @@ A clean habit tracker for Android with a **virtual cash wallet**:
 - Log real-life purchases as **spends** to take cash out of the wallet, and see **where you spent it**.
 - All money is virtual. Nothing is connected to any bank or payment service.
 
-Data is stored on the phone, with an automatic copy in your **Google Drive** (optional).
+Data is stored on the phone. An automatic copy in your **Google Drive** is built in but **turned off by default** (see "Enabling Google Drive backup").
 
 ## Features
 
@@ -45,6 +45,16 @@ Data is stored on the phone, with an automatic copy in your **Google Drive** (op
 3. Open it. If Android asks, allow your browser or Files app to "install unknown apps".
 
 Every push to `main` builds a new signed APK through GitHub Actions (see `.github/workflows/build-apk.yml`). Analysis and all tests must pass first. New versions install over the old one and keep your data.
+
+## Enabling Google Drive backup
+
+Drive backup is behind a build flag, `DRIVE_ENABLED` (see `lib/config.dart`). With it off (the default), the app stores data only on the phone, the Drive section doesn't appear in Settings, and the Drive code is stripped from the build. Use **Settings → Export backup file** to keep a manual copy.
+
+To turn it on later:
+- Local build: `flutter build apk --release --dart-define=DRIVE_ENABLED=true`
+- GitHub builds: in the repo, go to **Settings → Secrets and variables → Actions → Variables** and add `DRIVE_ENABLED` = `true`, then re-run the workflow.
+
+Do the Google Cloud setup below first.
 
 ## One-time Google Drive setup (about 10 minutes)
 

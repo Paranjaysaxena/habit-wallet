@@ -172,8 +172,10 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SectionTitle('Backup'),
-          const _DriveCard(),
-          const SizedBox(height: 12),
+          if (app.cloud != null) ...[
+            const _DriveCard(),
+            const SizedBox(height: 12),
+          ],
           Card(
             child: Column(
               children: [
@@ -196,7 +198,9 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Center(
             child: Text(
-              'Habit Wallet · all cash is virtual 🪙\nYour data lives on this phone, with a copy in your Google Drive if you connect it.',
+              app.cloud == null
+                  ? 'Habit Wallet · all cash is virtual 🪙\nYour data is stored only on this phone. Use Export to keep a copy.'
+                  : 'Habit Wallet · all cash is virtual 🪙\nYour data lives on this phone, with a copy in your Google Drive if you connect it.',
               textAlign: TextAlign.center,
               style: context.text.bodySmall?.copyWith(color: context.colors.muted),
             ),
