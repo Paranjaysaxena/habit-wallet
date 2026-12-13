@@ -30,6 +30,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
+  WidgetController.hitTestWarningShouldBeFatal = true;
   testWidgets('empty state shows and a habit can be created with emoji, days and cash', (tester) async {
     final app = await pumpApp(tester);
     expect(find.text('Start your first habit'), findsOneWidget);
@@ -205,6 +206,8 @@ void main() {
     expect(find.byKey(const Key('applyToPast')), findsNothing);
     await tester.enterText(find.byKey(const Key('habitAmount')), '40');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('applyToPast')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('applyToPast')), findsOneWidget);
     await tester.tap(find.byKey(const Key('applyToPast')));
     await tester.tap(find.byKey(const Key('saveHabit')));
@@ -243,6 +246,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.data.categories.any((c) => c.name == 'Books'), isTrue);
     expect(find.text('Books'), findsOneWidget);
+  });
+
+  testWidgets('can move to future days and weeks; future habits show as planned', (tester) async {
+    final app = await pumpApp(tester, seed: (a) async {
+      await a.addHabit(name: 'Run', emoji: '🏃', color: 0xFF51CF66, weekdays: {1, 2, 3, 4, 5, 6, 7}, amount: 50);
+    });
+    final h = app.data.habits.single;
+    await tester.tap(find.byKey(const Key('nextWeek')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sunday'), findsOneWidget); // 20 Dec 2026
+    expect(find.text('Sun, 20 December'), findsOneWidget);
+    expect(find.text('1 habit planned'), findsOneWidget);
+    // Future days can't be ticked.
+    await tester.tap(find.byKey(Key('check-${h.id}')));
+    await tester.pumpAndSettle();
+    expect(h.isDone(DateTime.utc(2026, 12, 20)), isFalse);
+    expect(find.text('You can tick this off on the day. Future days are view-only.'), findsOneWidget);
+    // Pick Monday 14 Dec from the strip (same week as the 20th).
+    await tester.tap(find.byKey(Key('day-${dayKey(DateTime.utc(2026, 12, 14))}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tomorrow'), findsOneWidget);
+    // Previous week from the 14th lands on Monday 7 Dec.
+    await tester.tap(find.byKey(const Key('prevWeek')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mon, 7 December'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('jumpToday')));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsWidgets);
+    expect(find.text('0 of 1 done'), findsOneWidget);
+  });
+
+  testWidgets('habit starting in the future is listed and can be edited', (tester) async {
+    final app = await pumpApp(tester, seed: (a) async {
+      await a.addHabit(
+          name: 'Swim', emoji: '🏊', color: 0xFF22B8CF, weekdays: {1, 2, 3, 4, 5, 6, 7}, amount: 30,
+          startDate: DateTime.utc(2026, 12, 20));
+    });
+    final h = app.data.habits.single;
+    final list = find.byType(Scrollable).first;
+    await tester.drag(list, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('NOT SCHEDULED ON THIS DAY'), findsOneWidget);
+    expect(find.text('Starts Sun, 20 Dec'), findsOneWidget);
+    await tester.tap(find.byKey(Key('editoff-${h.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit habit'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('habitName')), 'Swim laps');
+    await tester.tap(find.byKey(const Key('saveHabit')));
+    await tester.pumpAndSettle();
+    expect(h.name, 'Swim laps');
+    // Long-press also opens the editor.
+    await tester.drag(list, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(Key('offday-${h.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit habit'), findsOneWidget);
+  });
+
+  testWidgets('habit can be created without deduction for misses', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('addHabit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('habitName')), 'Read');
+    await tester.enterText(find.byKey(const Key('habitAmount')), '20');
+    await tester.scrollUntilVisible(find.byKey(const Key('deductSwitch')), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Deduct cash if missed'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('deductSwitch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Do it: earn the amount. Missing a day costs nothing.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('saveHabit')));
+    await tester.pumpAndSettle();
+    final h = app.data.habits.single;
+    expect(h.currentRule.deductOnMiss, isFalse);
+    expect(find.text('+₹20 if done'), findsOneWidget);
   });
 
   test('Drive backup is off by default', () {

@@ -81,7 +81,9 @@ class HabitDetailScreen extends StatelessWidget {
                     Text(h.name, style: context.text.headlineSmall),
                     const SizedBox(height: 4),
                     Text(
-                      '${scheduleLabel(rule)} · ${formatMoney(rule.amount, app.currency)} per day',
+                      '${scheduleLabel(rule)} · ${formatMoney(rule.amount, app.currency)} per day'
+                      '${rule.deductOnMiss ? '' : ' · no deduction if missed'}'
+                      '${h.startDate.isAfter(today) ? '\nStarts ${DateFormat('EEE, d MMM').format(h.startDate)}' : ''}',
                       style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
                     ),
                   ],
@@ -104,24 +106,26 @@ class HabitDetailScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 20),
-          StatGrid(children: [
-            StatTile(emoji: '🔥', value: '${s.currentStreak}', label: 'Current streak'),
-            StatTile(emoji: '🏆', value: '${s.bestStreak}', label: 'Best streak'),
-            StatTile(emoji: '🎯', value: '${(s.rate * 100).round()}%', label: 'Completion rate'),
-            StatTile(emoji: '✅', value: '${s.doneCount}', label: 'Times done'),
-            StatTile(
-              emoji: '💰',
-              value: formatMoney(s.earned, app.currency, signed: true),
-              label: 'Earned',
-              valueColor: context.colors.earn,
-            ),
-            StatTile(
-              emoji: '💸',
-              value: formatMoney(-s.lost, app.currency),
-              label: 'Lost to misses',
-              valueColor: s.lost > 0 ? context.colors.miss : null,
-            ),
-          ]),
+          StatGrid(
+            children: [
+              StatTile(emoji: '🔥', value: '${s.currentStreak}', label: 'Current streak'),
+              StatTile(emoji: '🏆', value: '${s.bestStreak}', label: 'Best streak'),
+              StatTile(emoji: '🎯', value: '${(s.rate * 100).round()}%', label: 'Completion rate'),
+              StatTile(emoji: '✅', value: '${s.doneCount}', label: 'Times done'),
+              StatTile(
+                emoji: '💰',
+                value: formatMoney(s.earned, app.currency, signed: true),
+                label: 'Earned',
+                valueColor: context.colors.earn,
+              ),
+              StatTile(
+                emoji: '💸',
+                value: formatMoney(-s.lost, app.currency),
+                label: 'Lost to misses',
+                valueColor: s.lost > 0 ? context.colors.miss : null,
+              ),
+            ],
+          ),
           const SectionTitle('Calendar'),
           Card(
             child: Padding(
@@ -135,8 +139,10 @@ class HabitDetailScreen extends StatelessWidget {
                     onTapDay: (d) => app.toggleDone(h, d),
                   ),
                   const SizedBox(height: 8),
-                  Text('Tap a day to mark it done or not done',
-                      style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
+                  Text(
+                    'Tap a day to mark it done or not done',
+                    style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+                  ),
                 ],
               ),
             ),
@@ -175,8 +181,10 @@ class HabitDetailScreen extends StatelessWidget {
                             if (i % 3 != 2 && i != 11) return const SizedBox();
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text(DateFormat('d/M').format(weeks[i].$1),
-                                  style: TextStyle(fontSize: 10, color: context.colors.muted)),
+                              child: Text(
+                                DateFormat('d/M').format(weeks[i].$1),
+                                style: TextStyle(fontSize: 10, color: context.colors.muted),
+                              ),
                             );
                           },
                         ),
@@ -184,19 +192,22 @@ class HabitDetailScreen extends StatelessWidget {
                     ),
                     barGroups: [
                       for (var i = 0; i < weeks.length; i++)
-                        BarChartGroupData(x: i, barRods: [
-                          BarChartRodData(
-                            toY: weeks[i].$2.toDouble(),
-                            width: 14,
-                            color: color,
-                            borderRadius: BorderRadius.circular(5),
-                            backDrawRodData: BackgroundBarChartRodData(
-                              show: true,
-                              toY: weeks[i].$3.toDouble(),
-                              color: context.colors.surface2,
+                        BarChartGroupData(
+                          x: i,
+                          barRods: [
+                            BarChartRodData(
+                              toY: weeks[i].$2.toDouble(),
+                              width: 14,
+                              color: color,
+                              borderRadius: BorderRadius.circular(5),
+                              backDrawRodData: BackgroundBarChartRodData(
+                                show: true,
+                                toY: weeks[i].$3.toDouble(),
+                                color: context.colors.surface2,
+                              ),
                             ),
-                          ),
-                        ]),
+                          ],
+                        ),
                     ],
                   ),
                 ),

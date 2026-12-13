@@ -42,6 +42,10 @@ Future<void> seed(AppState app) async {
       if (h.isScheduled(d) && rnd.nextDouble() < s.$6) h.done.add(dayKey(d));
     }
   }
+  await app.addHabit(
+      name: 'Swimming', emoji: '🏊', color: 0xFF5B8DEF, weekdays: {2, 4, 6}, amount: 60, startDate: addDays(t, 5));
+  final read = app.data.habits[2];
+  read.rules = [HabitRule(from: read.startDate, weekdays: read.currentRule.weekdays, amount: 40, deductOnMiss: false)];
   app.data.habits[0].done.add(dayKey(t));
   app.data.habits[3].done.add(dayKey(t));
   final spends = [

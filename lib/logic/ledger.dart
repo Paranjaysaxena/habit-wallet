@@ -41,7 +41,7 @@ List<LedgerEntry> buildLedger(AppData data, Day today) {
       if (!rule.weekdays.contains(d.weekday) || rule.amount == 0) continue;
       if (h.isDone(d)) {
         out.add(LedgerEntry(day: d, kind: EntryKind.earned, amount: rule.amount, habit: h));
-      } else if (d.isBefore(today)) {
+      } else if (d.isBefore(today) && rule.deductOnMiss) {
         out.add(LedgerEntry(day: d, kind: EntryKind.missed, amount: -rule.amount, habit: h));
       }
     }

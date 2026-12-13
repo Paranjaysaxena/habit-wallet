@@ -37,7 +37,7 @@ jobs:
       - name: Build release APK
         # Google Drive backup is off unless the repository variable DRIVE_ENABLED is "true"
         # (Settings → Secrets and variables → Actions → Variables).
-        run: flutter build apk --release --dart-define=DRIVE_ENABLED=${{ vars.DRIVE_ENABLED || 'false' }}
+        run: flutter build apk --release --build-number=$((GITHUB_RUN_NUMBER + 1)) --dart-define=DRIVE_ENABLED=${{ vars.DRIVE_ENABLED || 'false' }}
 
       - name: Name the APK
         id: meta

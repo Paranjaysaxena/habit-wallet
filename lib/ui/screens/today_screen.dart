@@ -32,7 +32,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final selected = _selected ?? today;
     final habits = app.activeHabits;
     final scheduled = habits.where((h) => h.isScheduled(selected)).toList();
-    final notScheduled = habits.length - scheduled.length;
+    final notScheduled = habits.where((h) => !h.isScheduled(selected)).toList();
     final isToday = sameDay(selected, today);
 
     return Scaffold(
@@ -59,12 +59,16 @@ class _TodayScreenState extends State<TodayScreen> {
                             isToday
                                 ? 'Today'
                                 : sameDay(selected, addDays(today, -1))
-                                    ? 'Yesterday'
-                                    : DateFormat('EEEE').format(selected),
+                                ? 'Yesterday'
+                                : sameDay(selected, addDays(today, 1))
+                                ? 'Tomorrow'
+                                : DateFormat('EEEE').format(selected),
                             style: context.text.headlineMedium,
                           ),
-                          Text(DateFormat('EEE, d MMMM').format(selected),
-                              style: context.text.bodyMedium?.copyWith(color: context.colors.muted)),
+                          Text(
+                            DateFormat('EEE, d MMMM').format(selected),
+                            style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+                          ),
                         ],
                       ),
                     ),
@@ -121,17 +125,29 @@ class _TodayScreenState extends State<TodayScreen> {
                   itemBuilder: (_, i) => HabitTile(habit: scheduled[i], day: selected),
                 ),
               ),
-              if (notScheduled > 0 && scheduled.isNotEmpty)
+              if (notScheduled.isNotEmpty) ...[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 14),
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
                     child: Text(
-                      '$notScheduled more ${notScheduled == 1 ? 'habit is' : 'habits are'} not scheduled on this day',
-                      textAlign: TextAlign.center,
-                      style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+                      'NOT SCHEDULED ON THIS DAY',
+                      style: context.text.labelSmall?.copyWith(
+                        color: context.colors.muted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.separated(
+                    itemCount: notScheduled.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (_, i) => _OffDayTile(habit: notScheduled[i], day: selected),
+                  ),
+                ),
+              ],
               const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
           ],
@@ -196,72 +212,105 @@ class _WeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final start = startOfWeek(selected, weekStart);
-    final canNext = addDays(start, 7).isBefore(today) || sameDay(addDays(start, 7), today);
+    final end = addDays(start, 6);
+    final range = start.month == end.month
+        ? DateFormat('MMMM yyyy').format(start)
+        : '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM').format(end)}';
     return GestureDetector(
       onHorizontalDragEnd: (d) {
         final v = d.primaryVelocity ?? 0;
         if (v > 200) onSelect(addDays(selected, -7));
-        if (v < -200 && canNext) {
-          final n = addDays(selected, 7);
-          onSelect(n.isAfter(today) ? today : n);
-        }
+        if (v < -200) onSelect(addDays(selected, 7));
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: Column(
           children: [
-            for (var i = 0; i < 7; i++)
-              Expanded(
-                child: Builder(builder: (context) {
-                  final d = addDays(start, i);
-                  final future = d.isAfter(today);
-                  final isSel = sameDay(d, selected);
-                  final p = dayProgress(habits, d);
-                  return GestureDetector(
-                    key: Key('day-${dayKey(d)}'),
-                    onTap: future ? null : () => onSelect(d),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isSel ? accent : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Opacity(
-                        opacity: future ? 0.35 : 1,
-                        child: Column(
-                          children: [
-                            Text(
-                              weekdayShort[d.weekday - 1],
-                              style: context.text.labelSmall?.copyWith(
-                                color: isSel ? Colors.white70 : context.colors.muted,
-                                fontWeight: FontWeight.w600,
+            Row(
+              children: [
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(range, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+                if (!sameDay(selected, today))
+                  TextButton(
+                    key: const Key('jumpToday'),
+                    onPressed: () => onSelect(today),
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    child: const Text('Today'),
+                  ),
+                IconButton(
+                  key: const Key('prevWeek'),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  onPressed: () => onSelect(addDays(selected, -7)),
+                ),
+                IconButton(
+                  key: const Key('nextWeek'),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  onPressed: () => onSelect(addDays(selected, 7)),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final d = addDays(start, i);
+                        final future = d.isAfter(today);
+                        final isSel = sameDay(d, selected);
+                        final p = dayProgress(habits, d);
+                        return GestureDetector(
+                          key: Key('day-${dayKey(d)}'),
+                          onTap: () => onSelect(d),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isSel ? accent : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Opacity(
+                              opacity: future && !isSel ? 0.55 : 1,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    weekdayShort[d.weekday - 1],
+                                    style: context.text.labelSmall?.copyWith(
+                                      color: isSel ? Colors.white70 : context.colors.muted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  ProgressRing(
+                                    size: 32,
+                                    stroke: 3,
+                                    value: future ? 0 : p.rate,
+                                    color: isSel ? Colors.white : accent,
+                                    track: isSel ? Colors.white24 : null,
+                                    child: Text(
+                                      '${d.day}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSel ? Colors.white : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            ProgressRing(
-                              size: 32,
-                              stroke: 3,
-                              value: future ? 0 : p.rate,
-                              color: isSel ? Colors.white : accent,
-                              track: isSel ? Colors.white24 : null,
-                              child: Text(
-                                '${d.day}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isSel ? Colors.white : null,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                }),
-              ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -281,18 +330,20 @@ class _DaySummary extends StatelessWidget {
     int done = 0;
     double earned = 0, atStake = 0, lost = 0;
     for (final h in habits) {
-      final amt = h.ruleOn(day).amount;
+      final rule = h.ruleOn(day);
       switch (statusOn(h, day, today)) {
         case DayStatus.done:
           done++;
-          earned += amt;
+          earned += rule.amount;
         case DayStatus.pending:
-          atStake += amt;
+        case DayStatus.future:
+          atStake += rule.amount;
         case DayStatus.missed:
-          lost += amt;
+          if (rule.deductOnMiss) lost += rule.amount;
         default:
       }
     }
+    final future = day.isAfter(today);
     final total = habits.length;
     final rate = total == 0 ? 0.0 : done / total;
     final allDone = total > 0 && done == total;
@@ -306,8 +357,10 @@ class _DaySummary extends StatelessWidget {
               size: 64,
               stroke: 7,
               color: allDone ? context.colors.earn : accent,
-              child: Text('${(rate * 100).round()}%',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              child: Text(
+                '${(rate * 100).round()}%',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              ),
             ),
             const SizedBox(width: 18),
             Expanded(
@@ -315,7 +368,11 @@ class _DaySummary extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    allDone ? 'All done! 🎉' : '$done of $total done',
+                    future
+                        ? '$total ${total == 1 ? 'habit' : 'habits'} planned'
+                        : allDone
+                        ? 'All done! 🎉'
+                        : '$done of $total done',
                     style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
@@ -323,9 +380,14 @@ class _DaySummary extends StatelessWidget {
                     spacing: 12,
                     runSpacing: 4,
                     children: [
-                      if (earned > 0 || (lost == 0 && atStake == 0))
-                        _pill(context, '${formatMoney(earned, app.currency, signed: true)} earned', context.colors.earn),
-                      if (atStake > 0) _pill(context, '${formatMoney(atStake, app.currency)} to earn', context.colors.muted),
+                      if (!future && (earned > 0 || (lost == 0 && atStake == 0)))
+                        _pill(
+                          context,
+                          '${formatMoney(earned, app.currency, signed: true)} earned',
+                          context.colors.earn,
+                        ),
+                      if (atStake > 0)
+                        _pill(context, '${formatMoney(atStake, app.currency)} to earn', context.colors.muted),
                       if (lost > 0) _pill(context, '${formatMoney(-lost, app.currency)} lost', context.colors.miss),
                     ],
                   ),
@@ -338,8 +400,10 @@ class _DaySummary extends StatelessWidget {
     );
   }
 
-  Widget _pill(BuildContext context, String text, Color color) =>
-      Text(text, style: context.text.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700));
+  Widget _pill(BuildContext context, String text, Color color) => Text(
+    text,
+    style: context.text.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700),
+  );
 }
 
 class HabitTile extends StatelessWidget {
@@ -355,7 +419,8 @@ class HabitTile extends StatelessWidget {
     final done = status == DayStatus.done;
     final color = Color(habit.color);
     final stats = habitStats(habit, today);
-    final amount = habit.ruleOn(day).amount;
+    final rule = habit.ruleOn(day);
+    final amount = rule.amount;
     final canToggle = status != DayStatus.future && status != DayStatus.notScheduled;
 
     return AnimatedContainer(
@@ -363,16 +428,16 @@ class HabitTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: done ? color.withValues(alpha: 0.12) : Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: done ? color.withValues(alpha: 0.5) : context.colors.outline,
-        ),
+        border: Border.all(color: done ? color.withValues(alpha: 0.5) : context.colors.outline),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           key: Key('habit-${habit.id}'),
           borderRadius: BorderRadius.circular(20),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: habit.id))),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: habit.id))),
+          onLongPress: () => openHabitEditor(context, habit: habit),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             child: Row(
@@ -393,22 +458,27 @@ class HabitTile extends StatelessWidget {
                       Row(
                         children: [
                           if (stats.currentStreak > 0) ...[
-                            Text('🔥 ${stats.currentStreak}',
-                                style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+                            Text(
+                              '🔥 ${stats.currentStreak}',
+                              style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
                             const SizedBox(width: 10),
                           ],
                           if (amount > 0)
                             Text(
                               switch (status) {
                                 DayStatus.done => formatMoney(amount, app.currency, signed: true),
-                                DayStatus.missed => formatMoney(-amount, app.currency),
-                                _ => '${formatMoney(amount, app.currency)} at stake',
+                                DayStatus.missed => rule.deductOnMiss ? formatMoney(-amount, app.currency) : 'Missed',
+                                _ =>
+                                  rule.deductOnMiss
+                                      ? '${formatMoney(amount, app.currency)} at stake'
+                                      : '${formatMoney(amount, app.currency, signed: true)} if done',
                               },
                               style: context.text.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: switch (status) {
                                   DayStatus.done => context.colors.earn,
-                                  DayStatus.missed => context.colors.miss,
+                                  DayStatus.missed when rule.deductOnMiss => context.colors.miss,
                                   _ => context.colors.muted,
                                 },
                               ),
@@ -456,7 +526,9 @@ class _CheckButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: enabled ? onTap : null,
+      onTap: enabled
+          ? onTap
+          : () => showSnack(context, 'You can tick this off on the day. Future days are view-only.'),
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -469,7 +541,9 @@ class _CheckButton extends StatelessWidget {
             color: done ? color : Colors.transparent,
             shape: BoxShape.circle,
             border: Border.all(
-              color: done ? color : (missed ? context.colors.miss.withValues(alpha: 0.6) : context.colors.muted.withValues(alpha: 0.5)),
+              color: done
+                  ? color
+                  : (missed ? context.colors.miss.withValues(alpha: 0.6) : context.colors.muted.withValues(alpha: 0.5)),
               width: 2,
             ),
           ),
@@ -478,9 +552,52 @@ class _CheckButton extends StatelessWidget {
             child: done
                 ? const Icon(Icons.check_rounded, key: ValueKey('d'), color: Colors.white, size: 24)
                 : missed
-                    ? Icon(Icons.close_rounded, key: const ValueKey('m'), color: context.colors.miss, size: 20)
-                    : const SizedBox(key: ValueKey('n')),
+                ? Icon(Icons.close_rounded, key: const ValueKey('m'), color: context.colors.miss, size: 20)
+                : const SizedBox(key: ValueKey('n')),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A habit that isn't scheduled on the selected day (e.g. starts later or
+/// runs on other weekdays). Tap to open, long-press or tap the pencil to edit.
+class _OffDayTile extends StatelessWidget {
+  final Habit habit;
+  final Day day;
+  const _OffDayTile({required this.habit, required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final String why;
+    if (day.isBefore(habit.startDate)) {
+      why = 'Starts ${DateFormat('EEE, d MMM').format(habit.startDate)}';
+    } else {
+      why = scheduleLabel(habit.ruleOn(day));
+    }
+    return Opacity(
+      opacity: 0.85,
+      child: Card(
+        child: ListTile(
+          key: Key('offday-${habit.id}'),
+          contentPadding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+          leading: EmojiAvatar(emoji: habit.emoji, color: Color(habit.color), size: 38),
+          title: Text(
+            habit.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(why, style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
+          trailing: IconButton(
+            key: Key('editoff-${habit.id}'),
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => openHabitEditor(context, habit: habit),
+          ),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: habit.id))),
+          onLongPress: () => openHabitEditor(context, habit: habit),
         ),
       ),
     );

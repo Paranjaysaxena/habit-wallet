@@ -7,8 +7,9 @@ class HabitRule {
   final Day from;
   final Set<int> weekdays; // 1 = Mon ... 7 = Sun
   final double amount;
+  final bool deductOnMiss; // false = missing costs nothing, doing still earns
 
-  const HabitRule({required this.from, required this.weekdays, required this.amount});
+  const HabitRule({required this.from, required this.weekdays, required this.amount, this.deductOnMiss = true});
 
   bool get everyDay => weekdays.length == 7;
 
@@ -16,12 +17,14 @@ class HabitRule {
         'from': dayKey(from),
         'weekdays': (weekdays.toList()..sort()),
         'amount': amount,
+        'deductOnMiss': deductOnMiss,
       };
 
   factory HabitRule.fromJson(Map<String, dynamic> j) => HabitRule(
         from: parseDay(j['from'] as String),
         weekdays: (j['weekdays'] as List).map((e) => (e as num).toInt()).toSet(),
         amount: (j['amount'] as num).toDouble(),
+        deductOnMiss: (j['deductOnMiss'] as bool?) ?? true,
       );
 }
 

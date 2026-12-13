@@ -47,7 +47,7 @@ HabitStats habitStats(Habit h, Day today, {Day? from}) {
     } else {
       run = 0;
       scheduled++;
-      lost += amount;
+      if (h.ruleOn(d).deductOnMiss) lost += amount;
     }
   }
   return HabitStats(

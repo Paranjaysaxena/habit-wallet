@@ -116,6 +116,7 @@ class AppState extends ChangeNotifier {
     required int color,
     required Set<int> weekdays,
     required double amount,
+    bool deductOnMiss = true,
     String note = '',
     int? reminderMinutes,
     Day? startDate,
@@ -130,7 +131,7 @@ class AppState extends ChangeNotifier {
       startDate: start,
       order: data.habits.fold<int>(0, (m, h) => h.order >= m ? h.order + 1 : m),
       reminderMinutes: reminderMinutes,
-      rules: [HabitRule(from: start, weekdays: {...weekdays}, amount: amount)],
+      rules: [HabitRule(from: start, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss)],
     );
     data.habits.add(h);
     await _commit(habitsChanged: true);
@@ -146,6 +147,7 @@ class AppState extends ChangeNotifier {
     required int color,
     required Set<int> weekdays,
     required double amount,
+    bool deductOnMiss = true,
     String note = '',
     int? reminderMinutes,
     required Day startDate,
@@ -160,14 +162,16 @@ class AppState extends ChangeNotifier {
 
     final t = today;
     final ruleChanged =
-        !setEquals(h.currentRule.weekdays, weekdays) || h.currentRule.amount != amount;
+        !setEquals(h.currentRule.weekdays, weekdays) ||
+        h.currentRule.amount != amount ||
+        h.currentRule.deductOnMiss != deductOnMiss;
     if (applyToPast) {
-      h.rules = [HabitRule(from: startDate, weekdays: {...weekdays}, amount: amount)];
+      h.rules = [HabitRule(from: startDate, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss)];
     } else if (ruleChanged) {
       final from = startDate.isAfter(t) ? startDate : t;
       h.rules = [
         ...h.rules.where((r) => r.from.isBefore(from)),
-        HabitRule(from: from, weekdays: {...weekdays}, amount: amount),
+        HabitRule(from: from, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss),
       ];
     }
     h.startDate = startDate;
@@ -184,7 +188,10 @@ class AppState extends ChangeNotifier {
     final before = h.rules.where((r) => !r.from.isAfter(h.startDate)).toList();
     final after = h.rules.where((r) => r.from.isAfter(h.startDate)).toList();
     final base = before.isNotEmpty ? before.last : after.removeAt(0);
-    h.rules = [HabitRule(from: h.startDate, weekdays: base.weekdays, amount: base.amount), ...after];
+    h.rules = [
+      HabitRule(from: h.startDate, weekdays: base.weekdays, amount: base.amount, deductOnMiss: base.deductOnMiss),
+      ...after,
+    ];
   }
 
   /// Marks a habit done/undone on a day. Only scheduled days up to today.
@@ -211,7 +218,7 @@ class AppState extends ChangeNotifier {
       final rule = h.currentRule;
       h.rules = [
         ...h.rules,
-        HabitRule(from: today, weekdays: rule.weekdays, amount: rule.amount),
+        HabitRule(from: today, weekdays: rule.weekdays, amount: rule.amount, deductOnMiss: rule.deductOnMiss),
       ];
       // Mark the archived gap as not scheduled.
       h.rules.insert(

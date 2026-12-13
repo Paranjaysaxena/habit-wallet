@@ -248,6 +248,57 @@ void main() {
     });
   });
 
+  group('deduct on miss option', () {
+    test('habit without deduction: misses cost nothing, doing still earns', () async {
+      final (app, _, _) = await makeState();
+      final h = await app.addHabit(
+          name: 'Read', emoji: '📚', color: 1, weekdays: every, amount: 20, deductOnMiss: false,
+          startDate: addDays(app.today, -4));
+      expect(app.wallet.balance, 0);
+      expect(app.wallet.missed, 0);
+      await app.toggleDone(h, addDays(app.today, -2));
+      expect(app.wallet.balance, 20);
+      final s = habitStats(h, app.today);
+      expect(s.lost, 0);
+      expect(s.scheduledCount, 4); // misses still count for completion rate
+      expect(s.doneCount, 1);
+    });
+
+    test('turning deduction off applies from today unless "apply to past"', () async {
+      final (app, clock, _) = await makeState();
+      final h = await app.addHabit(
+          name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 10, startDate: addDays(app.today, -3));
+      expect(app.wallet.balance, -30);
+      await app.updateHabit(h,
+          name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 10, deductOnMiss: false,
+          startDate: h.startDate);
+      expect(app.wallet.balance, -30); // past misses keep their deduction
+      clock.advanceDays(2);
+      app.refresh();
+      expect(app.wallet.balance, -30); // new misses are free
+      await app.updateHabit(h,
+          name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 10, deductOnMiss: false,
+          startDate: h.startDate, applyToPast: true);
+      expect(app.wallet.balance, 0);
+    });
+
+    test('old saved data without the field defaults to deducting', () {
+      final r = HabitRule.fromJson({'from': '2026-12-01', 'weekdays': [1, 2], 'amount': 5});
+      expect(r.deductOnMiss, isTrue);
+      final back = HabitRule.fromJson(
+          HabitRule(from: DateTime.utc(2026, 12, 1), weekdays: const {1}, amount: 5, deductOnMiss: false).toJson());
+      expect(back.deductOnMiss, isFalse);
+    });
+
+    test('archive/restore keeps the deduction setting', () async {
+      final (app, _, _) = await makeState();
+      final h = await app.addHabit(name: 'X', emoji: '✅', color: 1, weekdays: every, amount: 5, deductOnMiss: false);
+      await app.archiveHabit(h);
+      await app.restoreHabit(h);
+      expect(h.currentRule.deductOnMiss, isFalse);
+    });
+  });
+
   group('stats', () {
     test('streaks skip unscheduled days and ignore pending today', () async {
       final (app, _, _) = await makeState();

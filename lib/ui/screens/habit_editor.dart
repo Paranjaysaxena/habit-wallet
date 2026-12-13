@@ -13,10 +13,8 @@ import '../widgets/common.dart';
 import '../widgets/emoji_picker.dart';
 
 Future<void> openHabitEditor(BuildContext context, {Habit? habit}) {
-  return Navigator.of(context).push(MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => HabitEditorScreen(habit: habit),
-  ));
+  return Navigator.of(context)
+      .push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => HabitEditorScreen(habit: habit)));
 }
 
 const _suggestions = [
@@ -51,6 +49,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
   int? _reminder;
   late Day _start;
   bool _applyToPast = false;
+  late bool _deduct;
   String? _nameError;
 
   bool get _editing => widget.habit != null;
@@ -71,6 +70,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
     _everyDay = _weekdays.length == 7;
     _reminder = h?.reminderMinutes;
     _start = h?.startDate ?? app.today;
+    _deduct = h?.currentRule.deductOnMiss ?? true;
   }
 
   @override
@@ -86,7 +86,9 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
   bool get _scheduleChanged {
     final h = widget.habit;
     if (h == null) return false;
-    return !setEquals(h.currentRule.weekdays, _weekdays) || h.currentRule.amount != _amountValue;
+    return !setEquals(h.currentRule.weekdays, _weekdays) ||
+        h.currentRule.amount != _amountValue ||
+        h.currentRule.deductOnMiss != _deduct;
   }
 
   Future<void> _save() async {
@@ -112,6 +114,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
         color: _color,
         weekdays: _weekdays,
         amount: _amountValue,
+        deductOnMiss: _deduct,
         note: _note.text,
         reminderMinutes: _reminder,
         startDate: _start,
@@ -124,6 +127,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
         color: _color,
         weekdays: _weekdays,
         amount: _amountValue,
+        deductOnMiss: _deduct,
         note: _note.text,
         reminderMinutes: _reminder,
         startDate: _start,
@@ -227,8 +231,8 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
             hint: _everyDay
                 ? 'Every day of the week.'
                 : _weekdays.isEmpty
-                    ? 'Pick at least one day.'
-                    : 'Only on ${(_weekdays.toList()..sort()).map((d) => weekdayAbbr[d - 1]).join(', ')}. Other days cost nothing.',
+                ? 'Pick at least one day.'
+                : 'Only on ${(_weekdays.toList()..sort()).map((d) => weekdayAbbr[d - 1]).join(', ')}. Other days cost nothing.',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -269,10 +273,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                         label: const Text('Weekdays'),
                         onPressed: () => setState(() => _weekdays = {1, 2, 3, 4, 5}),
                       ),
-                      ActionChip(
-                        label: const Text('Weekends'),
-                        onPressed: () => setState(() => _weekdays = {6, 7}),
-                      ),
+                      ActionChip(label: const Text('Weekends'), onPressed: () => setState(() => _weekdays = {6, 7})),
                       ActionChip(
                         label: const Text('Mon · Wed · Fri'),
                         onPressed: () => setState(() => _weekdays = {1, 3, 5}),
@@ -285,17 +286,37 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
           ),
           FormSection(
             label: 'Virtual cash per day',
-            hint: 'Credited to your wallet each scheduled day you do it, deducted each scheduled day you miss it.',
-            child: TextField(
-              key: const Key('habitAmount'),
-              controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: InputDecoration(
-                prefixText: cur.symbol,
-                hintText: '0',
-              ),
-              onChanged: (_) => setState(() {}),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('habitAmount'),
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                  decoration: InputDecoration(prefixText: cur.symbol, hintText: '0'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: SwitchListTile(
+                    key: const Key('deductSwitch'),
+                    value: _deduct,
+                    onChanged: (v) => setState(() => _deduct = v),
+                    secondary: Icon(
+                      Icons.remove_circle_outline_rounded,
+                      color: _deduct ? context.colors.miss : context.colors.muted,
+                    ),
+                    title: const Text('Deduct cash if missed'),
+                    subtitle: Text(
+                      _deduct
+                          ? 'Do it: earn the amount. Miss a scheduled day: lose the same amount.'
+                          : 'Do it: earn the amount. Missing a day costs nothing.',
+                      style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           if (_editing && _scheduleChanged)
@@ -309,8 +330,8 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                   title: const Text('Also apply to past days'),
                   subtitle: Text(
                     _applyToPast
-                        ? 'Your wallet history will be recalculated with the new days and amount.'
-                        : 'New days and amount apply from today. Past days stay as they were.',
+                        ? 'Your wallet history will be recalculated with the new settings.'
+                        : 'New settings apply from today. Past days stay as they were.',
                     style: context.text.bodySmall?.copyWith(color: context.colors.muted),
                   ),
                 ),
@@ -328,7 +349,10 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                     secondary: const Icon(Icons.notifications_none_rounded),
                     onChanged: (v) async {
                       if (v) {
-                        final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 8, minute: 0));
+                        final t = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 8, minute: 0),
+                        );
                         if (t != null) setState(() => _reminder = t.hour * 60 + t.minute);
                       } else {
                         setState(() => _reminder = null);
@@ -357,7 +381,7 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
           ),
           FormSection(
             label: 'Start date',
-            hint: 'Pick an earlier date to fill in past days.',
+            hint: 'Pick a past date to fill in earlier days, or a future date to start later.',
             child: Card(
               child: ListTile(
                 key: const Key('startDate'),
@@ -398,7 +422,8 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                 final ok = await confirmDialog(
                   context,
                   title: 'Archive “${widget.habit!.name}”?',
-                  message: 'It stops showing up and stops earning or costing cash. Its history and past cash stay. '
+                  message:
+                      'It stops showing up and stops earning or costing cash. Its history and past cash stay. '
                       'You can restore it from Settings.',
                   confirm: 'Archive',
                 );
@@ -417,7 +442,8 @@ class _HabitEditorScreenState extends State<HabitEditorScreen> {
                 final ok = await confirmDialog(
                   context,
                   title: 'Delete “${widget.habit!.name}”?',
-                  message: 'This removes the habit and all its history, including every credit and deduction it '
+                  message:
+                      'This removes the habit and all its history, including every credit and deduction it '
                       'made in your wallet. To keep history, archive it instead.',
                   confirm: 'Delete',
                   destructive: true,
@@ -450,10 +476,7 @@ class _DayChip extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? color : context.colors.surface2,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: selected ? color : context.colors.surface2, shape: BoxShape.circle),
         child: Text(
           label,
           style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : context.colors.muted),
