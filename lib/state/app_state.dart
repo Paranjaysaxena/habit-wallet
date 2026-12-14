@@ -37,15 +37,15 @@ class AppState extends ChangeNotifier {
     Reminders? reminders,
     DateTime Function()? clock,
     this.backupDelay = const Duration(seconds: 8),
-  })  : reminders = reminders ?? NoopReminders(),
-        clock = clock ?? DateTime.now;
+  }) : reminders = reminders ?? NoopReminders(),
+       clock = clock ?? DateTime.now;
 
   Day get today => dayOf(clock());
   AppSettings get settings => data.settings;
   String get currency => data.settings.currencyCode;
 
-  List<Habit> get activeHabits => data.habits.where((h) => !h.archived).toList()
-    ..sort((a, b) => a.order.compareTo(b.order));
+  List<Habit> get activeHabits =>
+      data.habits.where((h) => !h.archived).toList()..sort((a, b) => a.order.compareTo(b.order));
   List<Habit> get archivedHabits => data.habits.where((h) => h.archived).toList();
 
   List<LedgerEntry> get ledger {
@@ -131,7 +131,9 @@ class AppState extends ChangeNotifier {
       startDate: start,
       order: data.habits.fold<int>(0, (m, h) => h.order >= m ? h.order + 1 : m),
       reminderMinutes: reminderMinutes,
-      rules: [HabitRule(from: start, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss)],
+      rules: [
+        HabitRule(from: start, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss),
+      ],
     );
     data.habits.add(h);
     await _commit(habitsChanged: true);
@@ -166,7 +168,9 @@ class AppState extends ChangeNotifier {
         h.currentRule.amount != amount ||
         h.currentRule.deductOnMiss != deductOnMiss;
     if (applyToPast) {
-      h.rules = [HabitRule(from: startDate, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss)];
+      h.rules = [
+        HabitRule(from: startDate, weekdays: {...weekdays}, amount: amount, deductOnMiss: deductOnMiss),
+      ];
     } else if (ruleChanged) {
       final from = startDate.isAfter(t) ? startDate : t;
       h.rules = [
@@ -193,6 +197,20 @@ class AppState extends ChangeNotifier {
       ...after,
     ];
   }
+
+  Set<String> get sickDays => data.sickDays;
+  bool isSick(Day d) => data.sickDays.contains(dayKey(d));
+
+  /// Marks or unmarks a whole day as a sick day: habits not done that day
+  /// cost nothing and don't break streaks.
+  Future<void> toggleSickDay(Day d) async {
+    final k = dayKey(d);
+    if (!data.sickDays.remove(k)) data.sickDays.add(k);
+    await _commit();
+  }
+
+  int sickDaysBetween(Day from, Day to) =>
+      data.sickDays.where((k) => !parseDay(k).isBefore(from) && !parseDay(k).isAfter(to)).length;
 
   /// Marks a habit done/undone on a day. Only scheduled days up to today.
   Future<bool> toggleDone(Habit h, Day d) async {
@@ -221,10 +239,7 @@ class AppState extends ChangeNotifier {
         HabitRule(from: today, weekdays: rule.weekdays, amount: rule.amount, deductOnMiss: rule.deductOnMiss),
       ];
       // Mark the archived gap as not scheduled.
-      h.rules.insert(
-        h.rules.length - 1,
-        HabitRule(from: from, weekdays: const {}, amount: rule.amount),
-      );
+      h.rules.insert(h.rules.length - 1, HabitRule(from: from, weekdays: const {}, amount: rule.amount));
       h.rules.sort((a, b) => a.from.compareTo(b.from));
     }
     h.order = data.habits.fold<int>(0, (m, x) => x.order >= m ? x.order + 1 : m);
@@ -259,7 +274,13 @@ class AppState extends ChangeNotifier {
     return s;
   }
 
-  Future<void> updateSpend(Spend s, {required double amount, required String categoryId, String note = '', required Day date}) async {
+  Future<void> updateSpend(
+    Spend s, {
+    required double amount,
+    required String categoryId,
+    String note = '',
+    required Day date,
+  }) async {
     s
       ..amount = amount
       ..categoryId = categoryId

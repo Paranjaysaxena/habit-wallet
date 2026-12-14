@@ -39,7 +39,8 @@ class _SpendEditorSheetState extends State<SpendEditorSheet> {
     final app = context.read<AppState>();
     final s = widget.spend;
     _amount = TextEditingController(
-        text: s == null ? '' : (s.amount == s.amount.roundToDouble() ? s.amount.toInt().toString() : '${s.amount}'));
+      text: s == null ? '' : (s.amount == s.amount.roundToDouble() ? s.amount.toInt().toString() : '${s.amount}'),
+    );
     _note = TextEditingController(text: s?.note ?? '');
     _category = s?.categoryId ?? app.data.categories.first.id;
     _date = s?.date ?? app.today;
@@ -84,8 +85,10 @@ class _SpendEditorSheetState extends State<SpendEditorSheet> {
           children: [
             Text(widget.spend == null ? 'Spend from wallet' : 'Edit spend', style: context.text.titleLarge),
             const SizedBox(height: 4),
-            Text('Log something you bought in real life. It comes out of your virtual cash.',
-                style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
+            Text(
+              'Log something you bought in real life. It comes out of your virtual cash.',
+              style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+            ),
             const SizedBox(height: 18),
             TextField(
               key: const Key('spendAmount'),
@@ -111,9 +114,14 @@ class _SpendEditorSheetState extends State<SpendEditorSheet> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('CATEGORY',
-                style: context.text.labelSmall
-                    ?.copyWith(color: context.colors.muted, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+            Text(
+              'CATEGORY',
+              style: context.text.labelSmall?.copyWith(
+                color: context.colors.muted,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -136,7 +144,10 @@ class _SpendEditorSheetState extends State<SpendEditorSheet> {
               key: const Key('spendNote'),
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'What was it? (optional)', prefixIcon: Icon(Icons.notes_rounded)),
+              decoration: const InputDecoration(
+                hintText: 'What was it? (optional)',
+                prefixIcon: Icon(Icons.notes_rounded),
+              ),
             ),
             const SizedBox(height: 12),
             Card(
@@ -172,11 +183,13 @@ class _SpendEditorSheetState extends State<SpendEditorSheet> {
                 icon: const Icon(Icons.delete_outline_rounded),
                 label: const Text('Delete'),
                 onPressed: () async {
-                  final ok = await confirmDialog(context,
-                      title: 'Delete this spend?',
-                      message: 'The amount goes back into your wallet.',
-                      confirm: 'Delete',
-                      destructive: true);
+                  final ok = await confirmDialog(
+                    context,
+                    title: 'Delete this spend?',
+                    message: 'The amount goes back into your wallet.',
+                    confirm: 'Delete',
+                    destructive: true,
+                  );
                   if (!ok || !context.mounted) return;
                   await app.deleteSpend(widget.spend!);
                   if (context.mounted) Navigator.pop(context);

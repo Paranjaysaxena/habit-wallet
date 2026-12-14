@@ -60,8 +60,10 @@ class GoogleDriveBackup implements CloudBackup {
   }
 
   /// Sends a request, refreshing the token once if Google says it is stale.
-  Future<http.Response> _send(Future<http.Response> Function(Map<String, String> headers) request,
-      {bool interactive = false}) async {
+  Future<http.Response> _send(
+    Future<http.Response> Function(Map<String, String> headers) request, {
+    bool interactive = false,
+  }) async {
     var token = await _token(interactive: interactive);
     var res = await request({'Authorization': 'Bearer $token'});
     if (res.statusCode == 401) {
@@ -77,12 +79,14 @@ class GoogleDriveBackup implements CloudBackup {
   }
 
   Future<List<dynamic>> _search(String q) async {
-    final uri = Uri.parse('$_api/files').replace(queryParameters: {
-      'q': q,
-      'spaces': 'drive',
-      'fields': 'files(id,name,modifiedTime)',
-      'orderBy': 'modifiedTime desc',
-    });
+    final uri = Uri.parse('$_api/files').replace(
+      queryParameters: {
+        'q': q,
+        'spaces': 'drive',
+        'fields': 'files(id,name,modifiedTime)',
+        'orderBy': 'modifiedTime desc',
+      },
+    );
     final res = await _send((h) => _http.get(uri, headers: h));
     return (jsonDecode(res.body)['files'] as List?) ?? const [];
   }
@@ -95,14 +99,17 @@ class GoogleDriveBackup implements CloudBackup {
   }
 
   Future<String> _folderId() async {
-    final found =
-        await _search("name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+    final found = await _search(
+      "name = '$folderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
+    );
     if (found.isNotEmpty) return found.first['id'] as String;
-    final res = await _send((h) => _http.post(
-          Uri.parse('$_api/files?fields=id'),
-          headers: {...h, 'Content-Type': 'application/json'},
-          body: jsonEncode({'name': folderName, 'mimeType': 'application/vnd.google-apps.folder'}),
-        ));
+    final res = await _send(
+      (h) => _http.post(
+        Uri.parse('$_api/files?fields=id'),
+        headers: {...h, 'Content-Type': 'application/json'},
+        body: jsonEncode({'name': folderName, 'mimeType': 'application/vnd.google-apps.folder'}),
+      ),
+    );
     return jsonDecode(res.body)['id'] as String;
   }
 
@@ -129,11 +136,13 @@ class GoogleDriveBackup implements CloudBackup {
     final existing = await _findFile();
     if (existing != null) {
       try {
-        await _send((h) => _http.patch(
-              Uri.parse('$_upload/files/$existing?uploadType=media'),
-              headers: {...h, 'Content-Type': 'application/json'},
-              body: utf8.encode(json),
-            ));
+        await _send(
+          (h) => _http.patch(
+            Uri.parse('$_upload/files/$existing?uploadType=media'),
+            headers: {...h, 'Content-Type': 'application/json'},
+            body: utf8.encode(json),
+          ),
+        );
         return;
       } on CloudBackupException {
         _fileId = null; // file may have been deleted; recreate below
@@ -141,14 +150,21 @@ class GoogleDriveBackup implements CloudBackup {
     }
     final folder = await _folderId();
     const boundary = 'habit_wallet_boundary_7f3a';
-    final meta = jsonEncode({'name': fileName, 'parents': [folder], 'mimeType': 'application/json'});
-    final body = '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n'
+    final meta = jsonEncode({
+      'name': fileName,
+      'parents': [folder],
+      'mimeType': 'application/json',
+    });
+    final body =
+        '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n'
         '--$boundary\r\nContent-Type: application/json\r\n\r\n$json\r\n--$boundary--';
-    final res = await _send((h) => _http.post(
-          Uri.parse('$_upload/files?uploadType=multipart&fields=id'),
-          headers: {...h, 'Content-Type': 'multipart/related; boundary=$boundary'},
-          body: utf8.encode(body),
-        ));
+    final res = await _send(
+      (h) => _http.post(
+        Uri.parse('$_upload/files?uploadType=multipart&fields=id'),
+        headers: {...h, 'Content-Type': 'multipart/related; boundary=$boundary'},
+        body: utf8.encode(body),
+      ),
+    );
     _fileId = jsonDecode(res.body)['id'] as String;
   }
 

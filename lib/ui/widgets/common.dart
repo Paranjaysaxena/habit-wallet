@@ -17,10 +17,7 @@ class EmojiAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(size * 0.32)),
       child: Text(emoji, style: TextStyle(fontSize: size * 0.5, height: 1.15)),
     );
   }
@@ -130,13 +127,15 @@ class StatGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += 2) {
-      rows.add(Row(
-        children: [
-          Expanded(child: children[i]),
-          const SizedBox(width: 12),
-          Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
-        ],
-      ));
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: children[i]),
+            const SizedBox(width: 12),
+            Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox()),
+          ],
+        ),
+      );
       if (i + 2 < children.length) rows.add(const SizedBox(height: 12));
     }
     return Column(children: rows);
@@ -154,7 +153,9 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          Expanded(
+            child: Text(title, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
           if (trailing != null) trailing!,
         ],
       ),
@@ -180,8 +181,11 @@ class EmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           Text(title, style: context.text.titleLarge, textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text(message,
-              textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.colors.muted)),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+          ),
           if (action != null) ...[const SizedBox(height: 20), action!],
         ],
       ),
@@ -212,10 +216,7 @@ class ColorPickerRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Color(c),
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: c == selected ? context.scheme.onSurface : Colors.transparent,
-                  width: 2.5,
-                ),
+                border: Border.all(color: c == selected ? context.scheme.onSurface : Colors.transparent, width: 2.5),
               ),
               child: c == selected ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
             ),
@@ -239,9 +240,14 @@ class FormSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(),
-              style: context.text.labelSmall
-                  ?.copyWith(color: context.colors.muted, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+          Text(
+            label.toUpperCase(),
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.muted,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
           const SizedBox(height: 10),
           child,
           if (hint != null) ...[

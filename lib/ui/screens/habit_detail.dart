@@ -36,7 +36,7 @@ class HabitDetailScreen extends StatelessWidget {
     if (h == null) return const Scaffold();
     final today = app.today;
     final color = Color(h.color);
-    final s = habitStats(h, today);
+    final s = habitStats(h, today, sick: app.sickDays);
     final rule = h.currentRule;
 
     // Completions per week for the last 12 weeks.
@@ -48,8 +48,12 @@ class HabitDetailScreen extends StatelessWidget {
       int done = 0, sched = 0;
       for (final d in dayRange(ws, addDays(ws, 6))) {
         if (d.isAfter(today) || !h.isScheduled(d)) continue;
-        sched++;
-        if (h.isDone(d)) done++;
+        if (h.isDone(d)) {
+          done++;
+          sched++;
+        } else if (!app.isSick(d)) {
+          sched++;
+        }
       }
       weeks.add((ws, done, sched));
     }
@@ -136,6 +140,7 @@ class HabitDetailScreen extends StatelessWidget {
                     habit: h,
                     today: today,
                     weekStart: weekStart,
+                    sick: app.sickDays,
                     onTapDay: (d) => app.toggleDone(h, d),
                   ),
                   const SizedBox(height: 8),
@@ -223,8 +228,8 @@ class HabitDetailScreen extends StatelessWidget {
                 weekStart: weekStart,
                 color: color,
                 valueFor: (d) {
-                  final st = statusOn(h, d, today);
-                  if (st == DayStatus.notScheduled) return null;
+                  final st = statusOn(h, d, today, sick: app.sickDays);
+                  if (st == DayStatus.notScheduled || st == DayStatus.excused) return null;
                   return st == DayStatus.done ? 1 : 0;
                 },
               ),

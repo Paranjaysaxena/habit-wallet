@@ -323,6 +323,47 @@ void main() {
     expect(find.text('+₹20 if done'), findsOneWidget);
   });
 
+  testWidgets('marking a sick day excuses misses on that day', (tester) async {
+    final app = await pumpApp(tester, seed: (a) async {
+      await a.addHabit(
+          name: 'Run', emoji: '🏃', color: 0xFF51CF66, weekdays: {1, 2, 3, 4, 5, 6, 7}, amount: 40,
+          startDate: DateTime.utc(2026, 12, 12));
+    });
+    expect(app.wallet.balance, -40); // yesterday missed
+    await tester.tap(find.byKey(Key('day-${dayKey(DateTime.utc(2026, 12, 12))}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not feeling well?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sickToggle')));
+    await tester.pumpAndSettle();
+    expect(app.isSick(DateTime.utc(2026, 12, 12)), isTrue);
+    expect(app.wallet.balance, 0);
+    expect(find.text('Sick day 🤒'), findsOneWidget);
+    expect(find.text('Excused · sick day'), findsOneWidget);
+    expect(find.text('🤒'), findsWidgets);
+    // Undo.
+    await tester.tap(find.byKey(const Key('sickToggle')));
+    await tester.pumpAndSettle();
+    expect(app.wallet.balance, -40);
+  });
+
+  testWidgets('a partly done sick day is not shown as "All done"', (tester) async {
+    final app = await pumpApp(tester, seed: (a) async {
+      for (final n in ['Run', 'Read']) {
+        await a.addHabit(
+            name: n, emoji: '⭐', color: 0xFF51CF66, weekdays: {1, 2, 3, 4, 5, 6, 7}, amount: 10,
+            startDate: DateTime.utc(2026, 12, 1));
+      }
+    });
+    await app.toggleDone(app.data.habits.first, app.today);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sickToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('All done! 🎉'), findsNothing);
+    expect(find.text('Sick day 🤒'), findsOneWidget);
+    expect(find.text('1 excused'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+  });
+
   test('Drive backup is off by default', () {
     expect(kDriveEnabled, isFalse);
   });

@@ -60,20 +60,24 @@ class _StatsScreenState extends State<StatsScreen> {
       );
     }
 
-    final rate = overallRate(allHabits, from, today);
+    final sick = app.sickDays;
+    final rate = overallRate(allHabits, from, today, sick: sick);
     int doneTotal = 0;
     double net = 0;
     for (final h in allHabits) {
-      final s = habitStats(h, today, from: from);
+      final s = habitStats(h, today, from: from, sick: sick);
       doneTotal += s.doneCount;
       net += s.net;
     }
     final bestStreak = habits.isEmpty
         ? 0
-        : habits.map((h) => habitStats(h, today).currentStreak).reduce((a, b) => a > b ? a : b);
-    final perfectDays = progressRange(allHabits, from, today)
-        .where((p) => p.scheduled > 0 && p.done == p.scheduled)
-        .length;
+        : habits.map((h) => habitStats(h, today, sick: sick).currentStreak).reduce((a, b) => a > b ? a : b);
+    final perfectDays = progressRange(
+      allHabits,
+      from,
+      today,
+      sick: sick,
+    ).where((p) => p.scheduled > 0 && p.done == p.scheduled).length;
 
     return SafeArea(
       child: ListView(
@@ -95,19 +99,23 @@ class _StatsScreenState extends State<StatsScreen> {
             onSelectionChanged: (v) => setState(() => _range = v.first),
           ),
           const SizedBox(height: 16),
-          StatGrid(children: [
-            StatTile(emoji: '🎯', value: '${(rate * 100).round()}%', label: 'Completion rate'),
-            StatTile(emoji: '✅', value: '$doneTotal', label: 'Check-ins'),
-            StatTile(emoji: '🔥', value: '$bestStreak', label: 'Longest active streak'),
-            StatTile(emoji: '⭐', value: '$perfectDays', label: 'Perfect days'),
-          ]),
+          StatGrid(
+            children: [
+              StatTile(emoji: '🎯', value: '${(rate * 100).round()}%', label: 'Completion rate'),
+              StatTile(emoji: '✅', value: '$doneTotal', label: 'Check-ins'),
+              StatTile(emoji: '🔥', value: '$bestStreak', label: 'Longest active streak'),
+              StatTile(emoji: '⭐', value: '$perfectDays', label: 'Perfect days'),
+            ],
+          ),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
               leading: const Text('💰', style: TextStyle(fontSize: 22)),
               title: const Text('Net cash from habits'),
-              subtitle: Text('Earned minus missed in this period',
-                  style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
+              subtitle: Text(
+                'Earned minus missed in this period',
+                style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+              ),
               trailing: Text(
                 formatMoney(net, app.currency, signed: true),
                 style: context.text.titleMedium?.copyWith(
@@ -117,8 +125,25 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
             ),
           ),
+          if (app.sickDaysBetween(from, today) > 0) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Text('🤒', style: TextStyle(fontSize: 22)),
+                title: const Text('Sick days'),
+                subtitle: Text(
+                  'Excused: no cash lost, streaks kept',
+                  style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+                ),
+                trailing: Text(
+                  '${app.sickDaysBetween(from, today)}',
+                  style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
           const SectionTitle('Daily completion'),
-          _CompletionChart(habits: allHabits, from: from, today: today),
+          _CompletionChart(habits: allHabits, from: from, today: today, sick: sick),
           const SectionTitle('Consistency map'),
           Card(
             child: Padding(
@@ -131,7 +156,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     weekStart: app.settings.weekStart,
                     color: accent,
                     valueFor: (d) {
-                      final p = dayProgress(allHabits, d);
+                      final p = dayProgress(allHabits, d, sick: sick);
                       if (p.scheduled == 0) return null;
                       if (sameDay(d, today) && p.done == 0) return null;
                       return p.rate;
@@ -160,8 +185,11 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
           ),
           const SectionTitle('Best days of the week'),
-          _WeekdayChart(rates: weekdayRates(allHabits, from, today)),
-          SectionTitle('Habits', trailing: Text('rate · streak', style: context.text.bodySmall?.copyWith(color: context.colors.muted))),
+          _WeekdayChart(rates: weekdayRates(allHabits, from, today, sick: sick)),
+          SectionTitle(
+            'Habits',
+            trailing: Text('rate · streak', style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
+          ),
           Card(
             child: Column(
               children: [
@@ -182,19 +210,21 @@ class _CompletionChart extends StatelessWidget {
   final List<Habit> habits;
   final Day from;
   final Day today;
-  const _CompletionChart({required this.habits, required this.from, required this.today});
+  final Set<String> sick;
+  const _CompletionChart({required this.habits, required this.from, required this.today, required this.sick});
 
   @override
   Widget build(BuildContext context) {
-    var days = progressRange(habits, from, today);
+    var days = progressRange(habits, from, today, sick: sick);
     // For long ranges, group into weeks so bars stay readable.
     final weekly = days.length > 45;
     final points = <DayProgress>[];
     if (weekly) {
       for (var i = 0; i < days.length; i += 7) {
         final chunk = days.sublist(i, (i + 7).clamp(0, days.length));
-        points.add(DayProgress(chunk.first.day, chunk.fold(0, (s, p) => s + p.done),
-            chunk.fold(0, (s, p) => s + p.scheduled)));
+        points.add(
+          DayProgress(chunk.first.day, chunk.fold(0, (s, p) => s + p.done), chunk.fold(0, (s, p) => s + p.scheduled)),
+        );
       }
     } else {
       points.addAll(days);
@@ -267,14 +297,17 @@ class _CompletionChart extends StatelessWidget {
               ),
               barGroups: [
                 for (var i = 0; i < points.length; i++)
-                  BarChartGroupData(x: i, barRods: [
-                    BarChartRodData(
-                      toY: points[i].rate * 100,
-                      width: barWidth,
-                      color: accent,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                    ),
-                  ]),
+                  BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: points[i].rate * 100,
+                        width: barWidth,
+                        color: accent,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -301,9 +334,13 @@ class _WeekdayChart extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Text('${(rates[i] * 100).round()}%',
-                        style: context.text.labelSmall?.copyWith(
-                            color: context.colors.muted, fontWeight: FontWeight.w600)),
+                    Text(
+                      '${(rates[i] * 100).round()}%',
+                      style: context.text.labelSmall?.copyWith(
+                        color: context.colors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Container(
                       height: 90,
@@ -339,8 +376,8 @@ class _HabitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final s = habitStats(habit, app.today, from: from);
-    final streak = habitStats(habit, app.today).currentStreak;
+    final s = habitStats(habit, app.today, from: from, sick: app.sickDays);
+    final streak = habitStats(habit, app.today, sick: app.sickDays).currentStreak;
     final color = Color(habit.color);
     return InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: habit.id))),
@@ -357,13 +394,17 @@ class _HabitRow extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(habit.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                        child: Text(
+                          habit.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                        ),
                       ),
-                      Text('${(s.rate * 100).round()}%  ·  🔥$streak',
-                          style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(
+                        '${(s.rate * 100).round()}%  ·  🔥$streak',
+                        style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),

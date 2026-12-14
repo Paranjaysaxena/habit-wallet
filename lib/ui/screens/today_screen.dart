@@ -83,6 +83,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 today: today,
                 weekStart: app.settings.weekStart,
                 habits: habits,
+                sick: app.sickDays,
                 onSelect: (d) => setState(() => _selected = d),
               ),
             ),
@@ -199,9 +200,11 @@ class _WeekStrip extends StatelessWidget {
   final Day today;
   final int weekStart;
   final List<Habit> habits;
+  final Set<String> sick;
   final ValueChanged<Day> onSelect;
 
   const _WeekStrip({
+    required this.sick,
     required this.selected,
     required this.today,
     required this.weekStart,
@@ -262,7 +265,8 @@ class _WeekStrip extends StatelessWidget {
                         final d = addDays(start, i);
                         final future = d.isAfter(today);
                         final isSel = sameDay(d, selected);
-                        final p = dayProgress(habits, d);
+                        final p = dayProgress(habits, d, sick: sick);
+                        final isSick = sick.contains(dayKey(d));
                         return GestureDetector(
                           key: Key('day-${dayKey(d)}'),
                           onTap: () => onSelect(d),
@@ -286,20 +290,31 @@ class _WeekStrip extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  ProgressRing(
-                                    size: 32,
-                                    stroke: 3,
-                                    value: future ? 0 : p.rate,
-                                    color: isSel ? Colors.white : accent,
-                                    track: isSel ? Colors.white24 : null,
-                                    child: Text(
-                                      '${d.day}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: isSel ? Colors.white : null,
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      ProgressRing(
+                                        size: 32,
+                                        stroke: 3,
+                                        value: future ? 0 : p.rate,
+                                        color: isSel ? Colors.white : accent,
+                                        track: isSel ? Colors.white24 : null,
+                                        child: Text(
+                                          '${d.day}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: isSel ? Colors.white : null,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      if (isSick)
+                                        const Positioned(
+                                          right: -7,
+                                          top: -7,
+                                          child: Text('🤒', style: TextStyle(fontSize: 13)),
+                                        ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -327,11 +342,14 @@ class _DaySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final today = app.today;
-    int done = 0;
+    final isSick = app.isSick(day);
+    int done = 0, excused = 0;
     double earned = 0, atStake = 0, lost = 0;
     for (final h in habits) {
       final rule = h.ruleOn(day);
-      switch (statusOn(h, day, today)) {
+      switch (statusOn(h, day, today, sick: app.sickDays)) {
+        case DayStatus.excused:
+          excused++;
         case DayStatus.done:
           done++;
           earned += rule.amount;
@@ -344,58 +362,69 @@ class _DaySummary extends StatelessWidget {
       }
     }
     final future = day.isAfter(today);
-    final total = habits.length;
-    final rate = total == 0 ? 0.0 : done / total;
-    final allDone = total > 0 && done == total;
+    final total = habits.length - excused;
+    // On a sick day the ring shows what was done out of everything scheduled;
+    // the rest is excused rather than "complete".
+    final rate = isSick ? (habits.isEmpty ? 0.0 : done / habits.length) : (total == 0 ? 0.0 : done / total);
+    final allDone = !isSick && total > 0 && done == total;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            ProgressRing(
-              value: rate,
-              size: 64,
-              stroke: 7,
-              color: allDone ? context.colors.earn : accent,
-              child: Text(
-                '${(rate * 100).round()}%',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    future
-                        ? '$total ${total == 1 ? 'habit' : 'habits'} planned'
-                        : allDone
-                        ? 'All done! 🎉'
-                        : '$done of $total done',
-                    style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+            child: Row(
+              children: [
+                ProgressRing(
+                  value: rate,
+                  size: 64,
+                  stroke: 7,
+                  color: allDone ? context.colors.earn : accent,
+                  child: Text(
+                    '${(rate * 100).round()}%',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!future && (earned > 0 || (lost == 0 && atStake == 0)))
-                        _pill(
-                          context,
-                          '${formatMoney(earned, app.currency, signed: true)} earned',
-                          context.colors.earn,
-                        ),
-                      if (atStake > 0)
-                        _pill(context, '${formatMoney(atStake, app.currency)} to earn', context.colors.muted),
-                      if (lost > 0) _pill(context, '${formatMoney(-lost, app.currency)} lost', context.colors.miss),
+                      Text(
+                        isSick
+                            ? 'Sick day 🤒'
+                            : future
+                            ? '$total ${total == 1 ? 'habit' : 'habits'} planned'
+                            : allDone
+                            ? 'All done! 🎉'
+                            : '$done of $total done',
+                        style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          if (!future && (earned > 0 || (lost == 0 && atStake == 0)))
+                            _pill(
+                              context,
+                              '${formatMoney(earned, app.currency, signed: true)} earned',
+                              context.colors.earn,
+                            ),
+                          if (atStake > 0)
+                            _pill(context, '${formatMoney(atStake, app.currency)} to earn', context.colors.muted),
+                          if (lost > 0) _pill(context, '${formatMoney(-lost, app.currency)} lost', context.colors.miss),
+                          if (isSick && excused > 0) _pill(context, '$excused excused', context.colors.muted),
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Divider(height: 1, indent: 18, endIndent: 18, color: context.colors.outline),
+          _SickDayBar(day: day),
+        ],
       ),
     );
   }
@@ -415,13 +444,13 @@ class HabitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final today = app.today;
-    final status = statusOn(habit, day, today);
+    final status = statusOn(habit, day, today, sick: app.sickDays);
     final done = status == DayStatus.done;
     final color = Color(habit.color);
-    final stats = habitStats(habit, today);
+    final stats = habitStats(habit, today, sick: app.sickDays);
     final rule = habit.ruleOn(day);
     final amount = rule.amount;
-    final canToggle = status != DayStatus.future && status != DayStatus.notScheduled;
+    final canToggle = habit.isScheduled(day) && !day.isAfter(today);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -464,23 +493,28 @@ class HabitTile extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
                           ],
-                          if (amount > 0)
-                            Text(
-                              switch (status) {
-                                DayStatus.done => formatMoney(amount, app.currency, signed: true),
-                                DayStatus.missed => rule.deductOnMiss ? formatMoney(-amount, app.currency) : 'Missed',
-                                _ =>
-                                  rule.deductOnMiss
-                                      ? '${formatMoney(amount, app.currency)} at stake'
-                                      : '${formatMoney(amount, app.currency, signed: true)} if done',
-                              },
-                              style: context.text.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: switch (status) {
-                                  DayStatus.done => context.colors.earn,
-                                  DayStatus.missed when rule.deductOnMiss => context.colors.miss,
-                                  _ => context.colors.muted,
+                          if (amount > 0 || status == DayStatus.excused)
+                            Flexible(
+                              child: Text(
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                switch (status) {
+                                  DayStatus.done => formatMoney(amount, app.currency, signed: true),
+                                  DayStatus.missed => rule.deductOnMiss ? formatMoney(-amount, app.currency) : 'Missed',
+                                  DayStatus.excused => 'Excused · sick day',
+                                  _ =>
+                                    rule.deductOnMiss
+                                        ? '${formatMoney(amount, app.currency)} at stake'
+                                        : '${formatMoney(amount, app.currency, signed: true)} if done',
                                 },
+                                style: context.text.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: switch (status) {
+                                    DayStatus.done => context.colors.earn,
+                                    DayStatus.missed when rule.deductOnMiss => context.colors.miss,
+                                    _ => context.colors.muted,
+                                  },
+                                ),
                               ),
                             ),
                         ],
@@ -526,9 +560,7 @@ class _CheckButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: enabled
-          ? onTap
-          : () => showSnack(context, 'You can tick this off on the day. Future days are view-only.'),
+      onTap: enabled ? onTap : () => showSnack(context, 'You can tick this off on the day. Future days are view-only.'),
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.all(4),
@@ -599,6 +631,46 @@ class _OffDayTile extends StatelessWidget {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: habit.id))),
           onLongPress: () => openHabitEditor(context, habit: habit),
         ),
+      ),
+    );
+  }
+}
+
+/// Bottom of the day card: mark/unmark the selected day as a sick day.
+class _SickDayBar extends StatelessWidget {
+  final Day day;
+  const _SickDayBar({required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final sick = app.isSick(day);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+      child: Row(
+        children: [
+          const Text('🤒', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              sick ? 'Misses won’t cost cash or break streaks' : 'Not feeling well?',
+              style: context.text.bodySmall?.copyWith(
+                color: sick ? context.scheme.onSurface : context.colors.muted,
+                fontWeight: sick ? FontWeight.w600 : null,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const Key('sickToggle'),
+            onPressed: () async {
+              await app.toggleSickDay(day);
+              if (context.mounted) {
+                showSnack(context, sick ? 'Sick day removed' : 'Marked as sick day. Get well soon!');
+              }
+            },
+            child: Text(sick ? 'Undo' : 'Mark sick day'),
+          ),
+        ],
       ),
     );
   }

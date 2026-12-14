@@ -26,7 +26,7 @@ class HabitStats {
 /// Streaks count consecutive *scheduled* days that were done. Days the habit
 /// is not scheduled neither break nor extend a streak. A pending today does
 /// not break the current streak.
-HabitStats habitStats(Habit h, Day today, {Day? from}) {
+HabitStats habitStats(Habit h, Day today, {Day? from, Set<String> sick = const {}}) {
   final start = from != null && from.isAfter(h.startDate) ? from : h.startDate;
   final last = h.archivedFrom == null ? today : addDays(h.archivedFrom!, -1);
   final end = last.isAfter(today) ? today : last;
@@ -42,8 +42,8 @@ HabitStats habitStats(Habit h, Day today, {Day? from}) {
       scheduled++;
       earned += amount;
       if (run > best) best = run;
-    } else if (sameDay(d, today)) {
-      // pending: leave the run untouched
+    } else if (sameDay(d, today) || sick.contains(dayKey(d))) {
+      // pending today or a sick day: leave the run untouched
     } else {
       run = 0;
       scheduled++;
@@ -68,25 +68,31 @@ class DayProgress {
   double get rate => scheduled == 0 ? 0 : done / scheduled;
 }
 
-DayProgress dayProgress(List<Habit> habits, Day d) {
+DayProgress dayProgress(List<Habit> habits, Day d, {Set<String> sick = const {}}) {
+  final isSick = sick.contains(dayKey(d));
   int done = 0, scheduled = 0;
   for (final h in habits) {
     if (!h.isScheduled(d)) continue;
-    scheduled++;
-    if (h.isDone(d)) done++;
+    if (h.isDone(d)) {
+      done++;
+      scheduled++;
+    } else if (!isSick) {
+      scheduled++;
+    }
   }
   return DayProgress(d, done, scheduled);
 }
 
-List<DayProgress> progressRange(List<Habit> habits, Day from, Day to) =>
-    [for (final d in dayRange(from, to)) dayProgress(habits, d)];
+List<DayProgress> progressRange(List<Habit> habits, Day from, Day to, {Set<String> sick = const {}}) => [
+  for (final d in dayRange(from, to)) dayProgress(habits, d, sick: sick),
+];
 
 /// Completion rate over a range, ignoring today if it is still pending.
-double overallRate(List<Habit> habits, Day from, Day today) {
+double overallRate(List<Habit> habits, Day from, Day today, {Set<String> sick = const {}}) {
   int done = 0, scheduled = 0;
   for (final h in habits) {
     for (final d in dayRange(from, today)) {
-      final s = statusOn(h, d, today);
+      final s = statusOn(h, d, today, sick: sick);
       if (s == DayStatus.done) {
         done++;
         scheduled++;
@@ -99,12 +105,12 @@ double overallRate(List<Habit> habits, Day from, Day today) {
 }
 
 /// Completion rate per weekday (index 0 = Monday) over [from]..[today].
-List<double> weekdayRates(List<Habit> habits, Day from, Day today) {
+List<double> weekdayRates(List<Habit> habits, Day from, Day today, {Set<String> sick = const {}}) {
   final done = List<int>.filled(7, 0);
   final sched = List<int>.filled(7, 0);
   for (final h in habits) {
     for (final d in dayRange(from, today)) {
-      final s = statusOn(h, d, today);
+      final s = statusOn(h, d, today, sick: sick);
       if (s == DayStatus.done) {
         done[d.weekday - 1]++;
         sched[d.weekday - 1]++;

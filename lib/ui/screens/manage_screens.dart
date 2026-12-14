@@ -19,7 +19,9 @@ class ReorderHabitsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Reorder habits')),
       body: habits.isEmpty
-          ? const Center(child: EmptyState(emoji: '🌱', title: 'No habits', message: 'Create a habit first.'))
+          ? const Center(
+              child: EmptyState(emoji: '🌱', title: 'No habits', message: 'Create a habit first.'),
+            )
           : ReorderableListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: habits.length,
@@ -75,8 +77,8 @@ class ArchivedHabitsScreen extends StatelessWidget {
                     leading: EmojiAvatar(emoji: h.emoji, color: Color(h.color), size: 40),
                     title: Text(h.name),
                     subtitle: Text('Archived ${DateFormat('d MMM yyyy').format(h.archivedFrom!)}'),
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: h.id))),
+                    onTap: () =>
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => HabitDetailScreen(habitId: h.id))),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -151,7 +153,10 @@ class CategoriesScreen extends StatelessWidget {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => ChangeNotifierProvider.value(value: app, child: _CategorySheet(category: c)),
+      builder: (_) => ChangeNotifierProvider.value(
+        value: app,
+        child: _CategorySheet(category: c),
+      ),
     );
   }
 }

@@ -20,6 +20,7 @@ Data is stored on the phone. An automatic copy in your **Google Drive** is built
 - Mark any past scheduled day as done from the week strip or the habit's calendar; the wallet recalculates
 - Edit amount/days "from today" (history keeps old values) or "apply to past days"
 - Archive (keeps history, stops earning/costing), restore, delete, reorder
+- **Sick days:** on the Today card tap "Mark sick day" (any day, past or future). Habits not done that day cost nothing and don't break streaks; habits you still did earn as usual. Tap Undo to remove it.
 
 **Analytics**
 - Today: progress ring, cash earned and still at stake
@@ -97,6 +98,8 @@ flutter build web -t lib/demo/demo_main.dart --no-web-resources-cdn   # browser 
 - Done on a scheduled day → +amount (today included, credited as soon as you tick it)
 - Not done on a scheduled day **before today** → −amount
 - Today, not done yet → pending (no deduction until the day is over)
+- Habits with "Deduct cash if missed" off never cost anything
+- Sick days: nothing is deducted for habits not done that day, streaks are kept and completion rates skip them
 - Days that aren't scheduled, days before the start date and archived days never count
 - Changing a habit's amount or days applies from today unless you switch on "Also apply to past days"
 - Balance = starting balance + all credits − all deductions − all spends (it can go negative)

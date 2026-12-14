@@ -36,16 +36,26 @@ Future<void> seed(AppState app) async {
     ('📵', 'No phone after 10 pm', 0xFFF06595, {1, 2, 3, 4, 5}, 50.0, 0.55),
   ];
   for (final s in specs) {
-    final h = await app.addHabit(
-        name: s.$2, emoji: s.$1, color: s.$3, weekdays: s.$4, amount: s.$5, startDate: start);
+    final h = await app.addHabit(name: s.$2, emoji: s.$1, color: s.$3, weekdays: s.$4, amount: s.$5, startDate: start);
     for (final d in dayRange(start, addDays(t, -1))) {
       if (h.isScheduled(d) && rnd.nextDouble() < s.$6) h.done.add(dayKey(d));
     }
   }
   await app.addHabit(
-      name: 'Swimming', emoji: '🏊', color: 0xFF5B8DEF, weekdays: {2, 4, 6}, amount: 60, startDate: addDays(t, 5));
+    name: 'Swimming',
+    emoji: '🏊',
+    color: 0xFF5B8DEF,
+    weekdays: {2, 4, 6},
+    amount: 60,
+    startDate: addDays(t, 5),
+  );
   final read = app.data.habits[2];
   read.rules = [HabitRule(from: read.startDate, weekdays: read.currentRule.weekdays, amount: 40, deductOnMiss: false)];
+  final sickDay = addDays(t, -2);
+  app.data.sickDays.add(dayKey(sickDay));
+  for (final h in app.data.habits) {
+    h.done.remove(dayKey(sickDay));
+  }
   app.data.habits[0].done.add(dayKey(t));
   app.data.habits[3].done.add(dayKey(t));
   final spends = [

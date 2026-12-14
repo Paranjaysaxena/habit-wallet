@@ -14,18 +14,18 @@ class HabitRule {
   bool get everyDay => weekdays.length == 7;
 
   Map<String, dynamic> toJson() => {
-        'from': dayKey(from),
-        'weekdays': (weekdays.toList()..sort()),
-        'amount': amount,
-        'deductOnMiss': deductOnMiss,
-      };
+    'from': dayKey(from),
+    'weekdays': (weekdays.toList()..sort()),
+    'amount': amount,
+    'deductOnMiss': deductOnMiss,
+  };
 
   factory HabitRule.fromJson(Map<String, dynamic> j) => HabitRule(
-        from: parseDay(j['from'] as String),
-        weekdays: (j['weekdays'] as List).map((e) => (e as num).toInt()).toSet(),
-        amount: (j['amount'] as num).toDouble(),
-        deductOnMiss: (j['deductOnMiss'] as bool?) ?? true,
-      );
+    from: parseDay(j['from'] as String),
+    weekdays: (j['weekdays'] as List).map((e) => (e as num).toInt()).toSet(),
+    amount: (j['amount'] as num).toDouble(),
+    deductOnMiss: (j['deductOnMiss'] as bool?) ?? true,
+  );
 }
 
 class Habit {
@@ -81,33 +81,33 @@ class Habit {
   bool isDone(Day d) => done.contains(dayKey(d));
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'emoji': emoji,
-        'color': color,
-        'note': note,
-        'startDate': dayKey(startDate),
-        'archivedFrom': archivedFrom == null ? null : dayKey(archivedFrom!),
-        'order': order,
-        'reminderMinutes': reminderMinutes,
-        'rules': rules.map((r) => r.toJson()).toList(),
-        'done': (done.toList()..sort()),
-      };
+    'id': id,
+    'name': name,
+    'emoji': emoji,
+    'color': color,
+    'note': note,
+    'startDate': dayKey(startDate),
+    'archivedFrom': archivedFrom == null ? null : dayKey(archivedFrom!),
+    'order': order,
+    'reminderMinutes': reminderMinutes,
+    'rules': rules.map((r) => r.toJson()).toList(),
+    'done': (done.toList()..sort()),
+  };
 
   factory Habit.fromJson(Map<String, dynamic> j) => Habit(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        emoji: j['emoji'] as String,
-        color: (j['color'] as num).toInt(),
-        note: (j['note'] as String?) ?? '',
-        startDate: parseDay(j['startDate'] as String),
-        archivedFrom: j['archivedFrom'] == null ? null : parseDay(j['archivedFrom'] as String),
-        order: (j['order'] as num?)?.toInt() ?? 0,
-        reminderMinutes: (j['reminderMinutes'] as num?)?.toInt(),
-        rules: (j['rules'] as List).map((e) => HabitRule.fromJson(Map<String, dynamic>.from(e as Map))).toList()
-          ..sort((a, b) => a.from.compareTo(b.from)),
-        done: (j['done'] as List? ?? const []).map((e) => e as String).toSet(),
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    emoji: j['emoji'] as String,
+    color: (j['color'] as num).toInt(),
+    note: (j['note'] as String?) ?? '',
+    startDate: parseDay(j['startDate'] as String),
+    archivedFrom: j['archivedFrom'] == null ? null : parseDay(j['archivedFrom'] as String),
+    order: (j['order'] as num?)?.toInt() ?? 0,
+    reminderMinutes: (j['reminderMinutes'] as num?)?.toInt(),
+    rules: (j['rules'] as List).map((e) => HabitRule.fromJson(Map<String, dynamic>.from(e as Map))).toList()
+      ..sort((a, b) => a.from.compareTo(b.from)),
+    done: (j['done'] as List? ?? const []).map((e) => e as String).toSet(),
+  );
 }
 
 class SpendCategory {
@@ -121,11 +121,11 @@ class SpendCategory {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'emoji': emoji, 'color': color};
 
   factory SpendCategory.fromJson(Map<String, dynamic> j) => SpendCategory(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        emoji: j['emoji'] as String,
-        color: (j['color'] as num).toInt(),
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    emoji: j['emoji'] as String,
+    color: (j['color'] as num).toInt(),
+  );
 }
 
 class Spend {
@@ -146,22 +146,22 @@ class Spend {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'amount': amount,
-        'categoryId': categoryId,
-        'note': note,
-        'date': dayKey(date),
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'amount': amount,
+    'categoryId': categoryId,
+    'note': note,
+    'date': dayKey(date),
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory Spend.fromJson(Map<String, dynamic> j) => Spend(
-        id: j['id'] as String,
-        amount: (j['amount'] as num).toDouble(),
-        categoryId: j['categoryId'] as String,
-        note: (j['note'] as String?) ?? '',
-        date: parseDay(j['date'] as String),
-        createdAt: DateTime.parse(j['createdAt'] as String),
-      );
+    id: j['id'] as String,
+    amount: (j['amount'] as num).toDouble(),
+    categoryId: j['categoryId'] as String,
+    note: (j['note'] as String?) ?? '',
+    date: parseDay(j['date'] as String),
+    createdAt: DateTime.parse(j['createdAt'] as String),
+  );
 }
 
 enum ThemePref { system, light, dark }
@@ -188,26 +188,26 @@ class AppSettings {
   });
 
   Map<String, dynamic> toJson() => {
-        'currencyCode': currencyCode,
-        'theme': theme.name,
-        'weekStart': weekStart,
-        'startingBalance': startingBalance,
-        'driveConnected': driveConnected,
-        'driveAutoBackup': driveAutoBackup,
-        'driveEmail': driveEmail,
-        'lastDriveBackup': lastDriveBackup?.toIso8601String(),
-      };
+    'currencyCode': currencyCode,
+    'theme': theme.name,
+    'weekStart': weekStart,
+    'startingBalance': startingBalance,
+    'driveConnected': driveConnected,
+    'driveAutoBackup': driveAutoBackup,
+    'driveEmail': driveEmail,
+    'lastDriveBackup': lastDriveBackup?.toIso8601String(),
+  };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-        currencyCode: (j['currencyCode'] as String?) ?? 'INR',
-        theme: ThemePref.values.firstWhere((t) => t.name == j['theme'], orElse: () => ThemePref.system),
-        weekStart: (j['weekStart'] as num?)?.toInt() ?? 1,
-        startingBalance: (j['startingBalance'] as num?)?.toDouble() ?? 0,
-        driveConnected: (j['driveConnected'] as bool?) ?? false,
-        driveAutoBackup: (j['driveAutoBackup'] as bool?) ?? true,
-        driveEmail: j['driveEmail'] as String?,
-        lastDriveBackup: j['lastDriveBackup'] == null ? null : DateTime.tryParse(j['lastDriveBackup'] as String),
-      );
+    currencyCode: (j['currencyCode'] as String?) ?? 'INR',
+    theme: ThemePref.values.firstWhere((t) => t.name == j['theme'], orElse: () => ThemePref.system),
+    weekStart: (j['weekStart'] as num?)?.toInt() ?? 1,
+    startingBalance: (j['startingBalance'] as num?)?.toDouble() ?? 0,
+    driveConnected: (j['driveConnected'] as bool?) ?? false,
+    driveAutoBackup: (j['driveAutoBackup'] as bool?) ?? true,
+    driveEmail: j['driveEmail'] as String?,
+    lastDriveBackup: j['lastDriveBackup'] == null ? null : DateTime.tryParse(j['lastDriveBackup'] as String),
+  );
 }
 
 const _defaultCategories = [
@@ -229,34 +229,35 @@ class AppData {
   List<SpendCategory> categories;
   AppSettings settings;
   DateTime updatedAt;
+  Set<String> sickDays; // day keys excused for every habit
 
   AppData({
+    Set<String>? sickDays,
     required this.habits,
     required this.spends,
     required this.categories,
     required this.settings,
     required this.updatedAt,
-  });
+  }) : sickDays = sickDays ?? <String>{};
 
   factory AppData.empty() => AppData(
-        habits: [],
-        spends: [],
-        categories: [
-          for (final c in _defaultCategories) SpendCategory(id: c.$1, name: c.$2, emoji: c.$3, color: c.$4),
-        ],
-        settings: AppSettings(),
-        updatedAt: DateTime.now(),
-      );
+    habits: [],
+    spends: [],
+    categories: [for (final c in _defaultCategories) SpendCategory(id: c.$1, name: c.$2, emoji: c.$3, color: c.$4)],
+    settings: AppSettings(),
+    updatedAt: DateTime.now(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'app': 'habit_wallet',
-        'schemaVersion': schemaVersion,
-        'updatedAt': updatedAt.toIso8601String(),
-        'habits': habits.map((h) => h.toJson()).toList(),
-        'spends': spends.map((s) => s.toJson()).toList(),
-        'categories': categories.map((c) => c.toJson()).toList(),
-        'settings': settings.toJson(),
-      };
+    'app': 'habit_wallet',
+    'schemaVersion': schemaVersion,
+    'updatedAt': updatedAt.toIso8601String(),
+    'habits': habits.map((h) => h.toJson()).toList(),
+    'spends': spends.map((s) => s.toJson()).toList(),
+    'categories': categories.map((c) => c.toJson()).toList(),
+    'settings': settings.toJson(),
+    'sickDays': (sickDays.toList()..sort()),
+  };
 
   factory AppData.fromJson(Map<String, dynamic> j) {
     if (j['app'] != 'habit_wallet') {
@@ -265,10 +266,12 @@ class AppData {
     return AppData(
       habits: (j['habits'] as List).map((e) => Habit.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
       spends: (j['spends'] as List).map((e) => Spend.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
-      categories:
-          (j['categories'] as List).map((e) => SpendCategory.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      categories: (j['categories'] as List)
+          .map((e) => SpendCategory.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
       settings: AppSettings.fromJson(Map<String, dynamic>.from(j['settings'] as Map)),
       updatedAt: DateTime.tryParse(j['updatedAt'] as String? ?? '') ?? DateTime.now(),
+      sickDays: (j['sickDays'] as List? ?? const []).map((e) => e as String).toSet(),
     );
   }
 }

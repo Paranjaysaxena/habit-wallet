@@ -172,10 +172,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SectionTitle('Backup'),
-          if (app.cloud != null) ...[
-            const _DriveCard(),
-            const SizedBox(height: 12),
-          ],
+          if (app.cloud != null) ...[const _DriveCard(), const SizedBox(height: 12)],
           Card(
             child: Column(
               children: [

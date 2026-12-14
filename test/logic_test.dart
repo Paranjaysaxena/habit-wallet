@@ -299,6 +299,67 @@ void main() {
     });
   });
 
+  group('sick days', () {
+    test('missed habits on a sick day cost nothing and keep the streak', () async {
+      final (app, _, _) = await makeState();
+      final t = app.today;
+      final h = await app.addHabit(
+          name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 50, startDate: addDays(t, -3));
+      await app.toggleDone(h, addDays(t, -3));
+      await app.toggleDone(h, addDays(t, -1));
+      expect(app.wallet.balance, 50); // -2 days ago missed
+      expect(habitStats(h, t).currentStreak, 1);
+
+      await app.toggleSickDay(addDays(t, -2));
+      expect(app.isSick(addDays(t, -2)), isTrue);
+      expect(app.wallet.balance, 100);
+      expect(app.wallet.missed, 0);
+      final s = habitStats(h, t, sick: app.sickDays);
+      expect(s.currentStreak, 2); // sick day doesn't break the run
+      expect(s.scheduledCount, 2); // excused day not counted
+      expect(s.rate, 1.0);
+      expect(statusOn(h, addDays(t, -2), t, sick: app.sickDays), DayStatus.excused);
+      expect(overallRate(app.data.habits, addDays(t, -3), t, sick: app.sickDays), 1.0);
+
+      // Undo brings the deduction back.
+      await app.toggleSickDay(addDays(t, -2));
+      expect(app.wallet.balance, 50);
+    });
+
+    test('a habit done on a sick day still earns', () async {
+      final (app, _, _) = await makeState();
+      final t = app.today;
+      final h = await app.addHabit(
+          name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 50, startDate: addDays(t, -1));
+      await app.toggleSickDay(addDays(t, -1));
+      await app.toggleDone(h, addDays(t, -1));
+      expect(app.wallet.balance, 50);
+      expect(statusOn(h, addDays(t, -1), t, sick: app.sickDays), DayStatus.done);
+    });
+
+    test('sick today and future days: no deduction when the day passes', () async {
+      final (app, clock, _) = await makeState();
+      await app.addHabit(name: 'Run', emoji: '🏃', color: 1, weekdays: every, amount: 50);
+      await app.toggleSickDay(app.today);
+      await app.toggleSickDay(addDays(app.today, 1));
+      clock.advanceDays(2);
+      app.refresh();
+      expect(app.wallet.balance, 0);
+      expect(app.sickDaysBetween(addDays(app.today, -2), app.today), 2);
+    });
+
+    test('sick days are saved and restored from backups', () async {
+      final (app, _, storage) = await makeState();
+      await app.toggleSickDay(app.today);
+      final again = AppState(storage: storage, clock: () => base);
+      await again.load();
+      expect(again.isSick(again.today), isTrue);
+      final (other, _, _) = await makeState();
+      await other.importJson(app.exportJson());
+      expect(other.isSick(other.today), isTrue);
+    });
+  });
+
   group('stats', () {
     test('streaks skip unscheduled days and ignore pending today', () async {
       final (app, _, _) = await makeState();

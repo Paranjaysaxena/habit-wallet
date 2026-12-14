@@ -19,12 +19,12 @@ class AppColors extends ThemeExtension<AppColors> {
 
   @override
   AppColors copyWith({Color? surface2, Color? muted, Color? earn, Color? miss, Color? outline}) => AppColors(
-        surface2: surface2 ?? this.surface2,
-        muted: muted ?? this.muted,
-        earn: earn ?? this.earn,
-        miss: miss ?? this.miss,
-        outline: outline ?? this.outline,
-      );
+    surface2: surface2 ?? this.surface2,
+    muted: muted ?? this.muted,
+    earn: earn ?? this.earn,
+    miss: miss ?? this.miss,
+    outline: outline ?? this.outline,
+  );
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {

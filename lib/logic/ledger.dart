@@ -15,12 +15,15 @@ class LedgerEntry {
 }
 
 /// Status of a habit on a particular day.
-enum DayStatus { notScheduled, done, missed, pending, future }
+/// [excused] = a sick day where the habit wasn't done: no cash lost, streak
+/// kept, and left out of completion rates.
+enum DayStatus { notScheduled, done, missed, pending, future, excused }
 
-DayStatus statusOn(Habit h, Day d, Day today) {
+DayStatus statusOn(Habit h, Day d, Day today, {Set<String> sick = const {}}) {
   if (!h.isScheduled(d)) return DayStatus.notScheduled;
-  if (d.isAfter(today)) return DayStatus.future;
   if (h.isDone(d)) return DayStatus.done;
+  if (sick.contains(dayKey(d))) return DayStatus.excused;
+  if (d.isAfter(today)) return DayStatus.future;
   return sameDay(d, today) ? DayStatus.pending : DayStatus.missed;
 }
 
@@ -41,7 +44,7 @@ List<LedgerEntry> buildLedger(AppData data, Day today) {
       if (!rule.weekdays.contains(d.weekday) || rule.amount == 0) continue;
       if (h.isDone(d)) {
         out.add(LedgerEntry(day: d, kind: EntryKind.earned, amount: rule.amount, habit: h));
-      } else if (d.isBefore(today) && rule.deductOnMiss) {
+      } else if (d.isBefore(today) && rule.deductOnMiss && !data.sickDays.contains(dayKey(d))) {
         out.add(LedgerEntry(day: d, kind: EntryKind.missed, amount: -rule.amount, habit: h));
       }
     }

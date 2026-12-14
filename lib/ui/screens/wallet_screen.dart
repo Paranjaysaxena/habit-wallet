@@ -80,12 +80,16 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   List<Widget> _activity(BuildContext context, AppState app) {
-    final entries = app.ledger.where((e) => switch (_filter) {
-          _Filter.all => true,
-          _Filter.earned => e.kind == EntryKind.earned,
-          _Filter.missed => e.kind == EntryKind.missed,
-          _Filter.spends => e.kind == EntryKind.spend,
-        }).toList();
+    final entries = app.ledger
+        .where(
+          (e) => switch (_filter) {
+            _Filter.all => true,
+            _Filter.earned => e.kind == EntryKind.earned,
+            _Filter.missed => e.kind == EntryKind.missed,
+            _Filter.spends => e.kind == EntryKind.spend,
+          },
+        )
+        .toList();
     final shown = entries.take(_limit).toList();
 
     // Flatten into day headers + entries.
@@ -153,12 +157,16 @@ class _WalletScreenState extends State<WalletScreen> {
                     Expanded(
                       child: Text(
                         _dayLabel(r.$1, app.today),
-                        style: context.text.labelLarge
-                            ?.copyWith(color: context.colors.muted, fontWeight: FontWeight.w700),
+                        style: context.text.labelLarge?.copyWith(
+                          color: context.colors.muted,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    Text(formatMoney(r.$2, app.currency, signed: true),
-                        style: context.text.labelLarge?.copyWith(color: context.colors.muted)),
+                    Text(
+                      formatMoney(r.$2, app.currency, signed: true),
+                      style: context.text.labelLarge?.copyWith(color: context.colors.muted),
+                    ),
                   ],
                 ),
               );
@@ -171,10 +179,7 @@ class _WalletScreenState extends State<WalletScreen> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: OutlinedButton(
-              onPressed: () => setState(() => _limit += 120),
-              child: const Text('Show more'),
-            ),
+            child: OutlinedButton(onPressed: () => setState(() => _limit += 120), child: const Text('Show more')),
           ),
         ),
     ];
@@ -212,13 +217,17 @@ class _WalletScreenState extends State<WalletScreen> {
                   onPressed: () => setState(() => _monthSel = DateTime.utc(month.year, month.month - 1, 1)),
                 ),
                 Expanded(
-                  child: Text(DateFormat('MMMM yyyy').format(month),
-                      textAlign: TextAlign.center, style: context.text.titleMedium),
+                  child: Text(
+                    DateFormat('MMMM yyyy').format(month),
+                    textAlign: TextAlign.center,
+                    style: context.text.titleMedium,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed:
-                      canNext ? () => setState(() => _monthSel = DateTime.utc(month.year, month.month + 1, 1)) : null,
+                  onPressed: canNext
+                      ? () => setState(() => _monthSel = DateTime.utc(month.year, month.month + 1, 1))
+                      : null,
                 ),
               ],
             ),
@@ -255,8 +264,10 @@ class _WalletScreenState extends State<WalletScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text('Spent', style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
-                                    Text(formatMoney(total, app.currency),
-                                        style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                                    Text(
+                                      formatMoney(total, app.currency),
+                                      style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -264,34 +275,40 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                           const SizedBox(height: 16),
                           for (final e in byCat)
-                            Builder(builder: (context) {
-                              final c = app.categoryById(e.key);
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(c.emoji, style: const TextStyle(fontSize: 18)),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: Text(c.name, style: context.text.bodyMedium)),
-                                    Text('${(e.value / total * 100).round()}%',
-                                        style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
-                                    const SizedBox(width: 12),
-                                    SizedBox(
-                                      width: 84,
-                                      child: Text(formatMoney(e.value, app.currency),
+                            Builder(
+                              builder: (context) {
+                                final c = app.categoryById(e.key);
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 6),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 10,
+                                        height: 10,
+                                        decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(c.emoji, style: const TextStyle(fontSize: 18)),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(c.name, style: context.text.bodyMedium)),
+                                      Text(
+                                        '${(e.value / total * 100).round()}%',
+                                        style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      SizedBox(
+                                        width: 84,
+                                        child: Text(
+                                          formatMoney(e.value, app.currency),
                                           textAlign: TextAlign.right,
-                                          style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
+                                          style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
                         ],
                       ),
               ),
@@ -306,8 +323,10 @@ class _WalletScreenState extends State<WalletScreen> {
                         leading: Text(app.categoryById(s.categoryId).emoji, style: const TextStyle(fontSize: 22)),
                         title: Text(s.note.isEmpty ? app.categoryById(s.categoryId).name : s.note),
                         subtitle: Text(DateFormat('EEE, d MMM').format(s.date)),
-                        trailing: Text(formatMoney(-s.amount, app.currency),
-                            style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+                        trailing: Text(
+                          formatMoney(-s.amount, app.currency),
+                          style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                         onTap: () => openSpendEditor(context, spend: s),
                       ),
                   ],
@@ -346,7 +365,10 @@ class _BalanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Virtual balance', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+          const Text(
+            'Virtual balance',
+            style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -359,13 +381,18 @@ class _BalanceCard extends StatelessWidget {
           if (summary.pendingToday > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text('${formatMoney(summary.pendingToday, currency)} still to earn today',
-                  style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              child: Text(
+                '${formatMoney(summary.pendingToday, currency)} still to earn today',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
             ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Row(
               children: [
                 _mini('Earned', formatMoney(month.earned, currency, signed: true)),
@@ -388,17 +415,20 @@ class _BalanceCard extends StatelessWidget {
   Widget _divider() => Container(width: 1, height: 28, color: Colors.white24);
 
   Widget _mini(String label, String value) => Expanded(
-        child: Column(
-          children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-            ),
-          ],
+    child: Column(
+      children: [
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _EntryTile extends StatelessWidget {
@@ -435,7 +465,12 @@ class _EntryTile extends StatelessWidget {
         child: ListTile(
           onTap: e.spend != null ? () => openSpendEditor(context, spend: e.spend) : null,
           leading: EmojiAvatar(emoji: emoji, color: tint, size: 40),
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+          title: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           subtitle: Text(subtitle, style: context.text.bodySmall?.copyWith(color: context.colors.muted)),
           trailing: Text(
             formatMoney(e.amount, app.currency, signed: true),
@@ -444,8 +479,8 @@ class _EntryTile extends StatelessWidget {
               color: e.kind == EntryKind.earned
                   ? context.colors.earn
                   : e.kind == EntryKind.missed
-                      ? context.colors.miss
-                      : null,
+                  ? context.colors.miss
+                  : null,
             ),
           ),
         ),
@@ -496,8 +531,10 @@ class _BalanceChart extends StatelessWidget {
                     reservedSize: 52,
                     getTitlesWidget: (v, meta) {
                       if (v == meta.max || v == meta.min) return const SizedBox();
-                      return Text(_compact(v, app.currency),
-                          style: TextStyle(fontSize: 10, color: context.colors.muted));
+                      return Text(
+                        _compact(v, app.currency),
+                        style: TextStyle(fontSize: 10, color: context.colors.muted),
+                      );
                     },
                   ),
                 ),
@@ -511,8 +548,10 @@ class _BalanceChart extends StatelessWidget {
                       if (i < 0 || i >= series.length || i % 7 != 1) return const SizedBox();
                       return Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text(DateFormat('d MMM').format(series[i].$1),
-                            style: TextStyle(fontSize: 10, color: context.colors.muted)),
+                        child: Text(
+                          DateFormat('d MMM').format(series[i].$1),
+                          style: TextStyle(fontSize: 10, color: context.colors.muted),
+                        ),
                       );
                     },
                   ),
@@ -602,24 +641,27 @@ class _FlowChart extends StatelessWidget {
     if (maxY == 0) maxY = 100;
 
     Widget legend(Color c, String label) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 6),
-            Text(label, style: context.text.bodySmall),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: context.text.bodySmall),
+      ],
+    );
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 16, 16, 12),
         child: Column(
           children: [
-            Wrap(spacing: 16, children: [
-              legend(_earnColor, 'Earned'),
-              legend(_missColor, 'Missed'),
-              legend(_spendColor, 'Spent'),
-            ]),
+            Wrap(
+              spacing: 16,
+              children: [legend(_earnColor, 'Earned'), legend(_missColor, 'Missed'), legend(_spendColor, 'Spent')],
+            ),
             const SizedBox(height: 16),
             SizedBox(
               height: 180,
@@ -650,8 +692,10 @@ class _FlowChart extends StatelessWidget {
                         reservedSize: 48,
                         getTitlesWidget: (v, meta) {
                           if (v == meta.max) return const SizedBox();
-                          return Text(_compact(v, app.currency),
-                              style: TextStyle(fontSize: 10, color: context.colors.muted));
+                          return Text(
+                            _compact(v, app.currency),
+                            style: TextStyle(fontSize: 10, color: context.colors.muted),
+                          );
                         },
                       ),
                     ),
@@ -661,8 +705,10 @@ class _FlowChart extends StatelessWidget {
                         reservedSize: 24,
                         getTitlesWidget: (v, _) => Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text(DateFormat('MMM').format(months[v.toInt()].$1),
-                              style: TextStyle(fontSize: 10, color: context.colors.muted)),
+                          child: Text(
+                            DateFormat('MMM').format(months[v.toInt()].$1),
+                            style: TextStyle(fontSize: 10, color: context.colors.muted),
+                          ),
                         ),
                       ),
                     ),
