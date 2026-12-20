@@ -121,3 +121,11 @@ keyPassword=...
 - Days that aren't scheduled, days before the start date and archived days never count
 - Changing a habit's amount or days applies from today unless you switch on "Also apply to past days"
 - Balance = starting balance + all credits − all deductions − all spends (it can go negative)
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run `flutter analyze` and `flutter test`. If you build your own copy, use your own signing key (see [Signing key](#signing-key)) and your own package name.
+
+## License
+
+[MIT](LICENSE) © 2026 Paranjay Saxena
