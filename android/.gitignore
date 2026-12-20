@@ -13,6 +13,3 @@ key.properties
 **/*.keystore
 **/*.jks
 
-# The release key is committed on purpose so CI builds are consistently signed
-# (personal, sideloaded app). See README "Signing key".
-!keystore/release.jks

@@ -72,7 +72,7 @@ Google needs to know the app before it lets it use Drive. You only do this once.
    - Package name: `com.paranjay.habit_wallet`
    - SHA-1 certificate fingerprint:
      ```
-     AA:3C:C9:F6:0D:51:33:37:8F:8B:7E:42:A7:BF:B0:F2:EC:2B:2D:C8
+     F1:30:F7:D2:9B:E9:08:67:66:66:CA:E8:5E:26:99:F8:B5:68:56:12
      ```
    - Create. You don't need to copy anything into the app.
 5. In the app: **Settings → Connect Google Drive**, pick your account and allow access.
@@ -85,13 +85,31 @@ The app asks for `drive.file` only, so it can see **only the files it creates** 
 flutter pub get
 flutter analyze
 flutter test                     # logic + UI tests
-flutter build apk --release      # signed with android/keystore/release.jks
+flutter build apk --release      # signed with your key if android/key.properties exists, else the debug key
 flutter build web -t lib/demo/demo_main.dart --no-web-resources-cdn   # browser preview with sample data
 ```
 
 ### Signing key
 
-`android/keystore/release.jks` is committed so that every CI build is signed with the same key. That keeps updates installable and Google Sign-In working, since Google ties the app to the key's SHA-1. This app is personal and sideloaded. If you ever want to keep the key private, set the `HW_KEYSTORE*` environment variables in CI from GitHub secrets and remove the file.
+The release signing key is **not** in this repository. GitHub Actions reads it from four repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `HW_KEYSTORE_BASE64` | the keystore file, base64-encoded on one line (`base64 -w0 release.jks`) |
+| `HW_KEYSTORE_PASSWORD` | keystore password |
+| `HW_KEY_ALIAS` | `habitwallet` |
+| `HW_KEY_PASSWORD` | key password |
+
+If they're missing, the build stops with an error instead of publishing a wrongly signed APK. Keep your own copy of the keystore and passwords somewhere safe: every update must be signed with the same key, or Android won't install it over the existing app.
+
+For a signed local build, create `android/key.properties` (git-ignored):
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=habitwallet
+keyPassword=...
+```
 
 ### Wallet rules (exact)
 

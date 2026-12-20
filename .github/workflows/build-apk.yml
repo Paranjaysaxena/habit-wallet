@@ -34,10 +34,31 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Load signing key from secrets
+        env:
+          HW_KEYSTORE_BASE64: ${{ secrets.HW_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$HW_KEYSTORE_BASE64" ]; then
+            echo "::error::Signing key secrets are missing. Add HW_KEYSTORE_BASE64, HW_KEYSTORE_PASSWORD, HW_KEY_ALIAS and HW_KEY_PASSWORD in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          echo "$HW_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "HW_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Build release APK
         # Google Drive backup is off unless the repository variable DRIVE_ENABLED is "true"
         # (Settings → Secrets and variables → Actions → Variables).
+        env:
+          HW_KEYSTORE_PASSWORD: ${{ secrets.HW_KEYSTORE_PASSWORD }}
+          HW_KEY_ALIAS: ${{ secrets.HW_KEY_ALIAS }}
+          HW_KEY_PASSWORD: ${{ secrets.HW_KEY_PASSWORD }}
         run: flutter build apk --release --build-number=$((GITHUB_RUN_NUMBER + 1)) --dart-define=DRIVE_ENABLED=${{ vars.DRIVE_ENABLED || 'false' }}
+
+      - name: Check the APK is signed with the release key
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then echo "::error::APK was signed with the debug key"; exit 1; fi
 
       - name: Name the APK
         id: meta

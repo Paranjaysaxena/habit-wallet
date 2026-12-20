@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -15,14 +17,28 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    // A fixed release key so every build can update the previous install and
-    // Google Sign-In (which is tied to this key's SHA-1) keeps working.
+    // The release key is NOT in the repository. It comes from either
+    //  - android/key.properties (local builds, git-ignored), or
+    //  - HW_KEYSTORE / HW_KEYSTORE_PASSWORD / HW_KEY_ALIAS / HW_KEY_PASSWORD
+    //    environment variables (CI, filled from GitHub secrets).
+    // Without a key, release builds fall back to the debug key (local testing only).
+    val keyProps = Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    fun key(prop: String, env: String): String? =
+        System.getenv(env)?.takeIf { it.isNotBlank() } ?: keyProps.getProperty(prop)
+    val storePath = key("storeFile", "HW_KEYSTORE")
+    val hasReleaseKey = storePath != null && file(storePath).exists()
+
     signingConfigs {
-        create("release") {
-            storeFile = file(System.getenv("HW_KEYSTORE") ?: "../keystore/release.jks")
-            storePassword = System.getenv("HW_KEYSTORE_PASSWORD") ?: "habitwallet123"
-            keyAlias = System.getenv("HW_KEY_ALIAS") ?: "habitwallet"
-            keyPassword = System.getenv("HW_KEY_PASSWORD") ?: "habitwallet123"
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(storePath!!)
+                storePassword = key("storePassword", "HW_KEYSTORE_PASSWORD")
+                keyAlias = key("keyAlias", "HW_KEY_ALIAS")
+                keyPassword = key("keyPassword", "HW_KEY_PASSWORD")
+            }
         }
     }
 
@@ -42,10 +58,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }
